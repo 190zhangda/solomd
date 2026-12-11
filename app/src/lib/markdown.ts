@@ -2219,7 +2219,12 @@ export function preprocessMarkdown(source: string): string {
 
 export function renderMarkdown(
   source: string,
-  options?: { breaks?: boolean; tocSource?: string },
+  options?: {
+    breaks?: boolean;
+    tocSource?: string;
+    /** Obsidian-style reading view: drop the YAML frontmatter card entirely. */
+    hideFrontMatter?: boolean;
+  },
 ): string {
   lastFrontMatterRaw = null;
   const normalized = preprocessMarkdown(source);
@@ -2236,9 +2241,15 @@ export function renderMarkdown(
     if (options?.breaks !== undefined) md.set({ breaks: prevBreaks });
   }
   if (lastFrontMatterRaw !== null) {
-    const fmHtml = renderFrontMatterHtml(lastFrontMatterRaw);
-    lastFrontMatterRaw = null;
-    body = fmHtml + body;
+    if (options?.hideFrontMatter) {
+      // Reading-view mode (Obsidian-like): the YAML block is metadata, not
+      // prose — skip the property card and render only the body.
+      lastFrontMatterRaw = null;
+    } else {
+      const fmHtml = renderFrontMatterHtml(lastFrontMatterRaw);
+      lastFrontMatterRaw = null;
+      body = fmHtml + body;
+    }
   }
   // #304 — single choke point. Every consumer of rendered markdown (preview,
   // the live-block editor, slideshow, PDF/image/HTML export) goes through
