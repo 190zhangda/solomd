@@ -205,51 +205,6 @@ const wikilinkTheme = EditorView.theme({
 
 // ---- Autocomplete ---------------------------------------------------------
 
-/**
- * Collect headings of `markdown` as completion options (`#Heading` suffix
- * entries for `[[Note#` queries). Mirrors extractOutline's fence/heading
- * walk so embedded-code headings are not offered.
- */
-function headingCompletions(markdown: string, labelPrefix: string): Completion[] {
-  const out: Completion[] = [];
-  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
-  let fenceChar = '';
-  let fenceLen = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fenceMatch) {
-      const run = fenceMatch[1];
-      const rest = fenceMatch[2];
-      if (!fenceChar) {
-        if (run[0] !== '`' || !rest.includes('`')) {
-          fenceChar = run[0];
-          fenceLen = run.length;
-          continue;
-        }
-      } else if (run[0] === fenceChar && run.length >= fenceLen && /^\s*$/.test(rest)) {
-        fenceChar = '';
-        fenceLen = 0;
-        continue;
-      }
-    }
-    if (fenceChar) continue;
-    const m = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (m) {
-      const text = m[2].trim();
-      if (text) {
-        out.push({
-          label: `${labelPrefix}#${text}`,
-          detail: `H${m[1].length}`,
-          type: 'heading',
-          boost: 60 - m[1].length,
-        });
-      }
-    }
-  }
-  return out;
-}
-
 function wikilinkComplete(context: CompletionContext): CompletionResult | null {
   // #108: never run completion while an IME composition is active. With
   // autocompletion's activateOnTyping, every pinyin keystroke would start a
