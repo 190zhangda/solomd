@@ -2018,6 +2018,17 @@ function scheduleAnchorJumpAfterOpen(anchor?: string) {
       window.setTimeout(fire, 120);
     });
   });
+  // Cross-note jumps race against tab mount: the fresh tab's Editor/Preview
+  // (and PaneContent's `solomd:anchor-goto` listener) may not exist yet when
+  // the first two events fire, so the jump silently no-ops and the reader
+  // lands at the top of the note instead of the heading they linked to.
+  // Keep retrying for a few seconds — a repeated `anchor-goto` is cheap
+  // (a lookup + a scroll only when the target resolves), and the extra
+  // events stop as soon as the outline matches.
+  const retryDelays = [300, 600, 1000, 1500, 2200, 3000];
+  for (const delay of retryDelays) {
+    window.setTimeout(fire, delay);
+  }
 }
 
 async function onWikiOpen(e: Event) {
