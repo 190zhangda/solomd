@@ -79,15 +79,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK
+      # Ubuntu runners ship a preinstalled Android SDK (sdkmanager included).
+      # android-actions/setup-android@v3 fails today because its default
+      # `tools` package no longer exists upstream, so accept licenses and
+      # install the NDK directly with the preinstalled sdkmanager instead.
+      - name: Accept SDK licenses + install NDK
         shell: bash
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install "ndk;27.2.12479018" > /dev/null
-          echo "NDK 27.2.12479018 installed at $ANDROID_HOME/ndk/27.2.12479018"
+          sdkmanager --install "ndk;27.2.12479018" "platform-tools" > /dev/null
+          echo "NDK installed at $ANDROID_HOME/ndk/27.2.12479018"
 
       - name: Setup Node
         uses: actions/setup-node@v4
