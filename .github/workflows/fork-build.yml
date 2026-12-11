@@ -155,10 +155,12 @@ jobs:
         working-directory: app
         shell: bash
         env:
-          TAURI_ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/solomd-fork.keystore
-          TAURI_ANDROID_KEYSTORE_PASSWORD: solomdfork123
-          TAURI_ANDROID_KEY_ALIAS: solomd
-          TAURI_ANDROID_KEY_PASSWORD: solomdfork123
+          # SoloMD's generated app/build.gradle.kts (line ~104) reads the
+          # ANDROID_KEYSTORE_* family, not Tauri's TAURI_ANDROID_KEYSTORE_*.
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/solomd-fork.keystore
+          ANDROID_KEYSTORE_PASS: solomdfork123
+          ANDROID_KEY_ALIAS: solomd
+          ANDROID_KEY_PASS: solomdfork123
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           export ANDROID_NDK_HOME="$NDK_HOME"
