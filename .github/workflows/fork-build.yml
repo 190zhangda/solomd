@@ -132,13 +132,14 @@ jobs:
 
       # `tauri android init` emits a Gradle wrapper for 9.6.1, but the
       # Android Gradle Plugin still relies on a Gradle internal API that was
-      # removed in 9.6 ("use Gradle 9.5" per AGP's own error). Pin 9.5.
-      - name: Pin Gradle wrapper to 9.5
+      # removed in 9.6 ("use Gradle 9.5" per AGP's own error). Pin 9.5.1 —
+      # plain `gradle-9.5-bin.zip` does not exist on services.gradle.org.
+      - name: Pin Gradle wrapper to 9.5.1
         shell: bash
         run: |
           set -euo pipefail
           cd app/src-tauri/gen/android
-          sed -i 's|gradle-9\.6\.[0-9]*-|gradle-9.5-|; s|gradle-9\.6-[a-z]*|gradle-9.5-bin|' gradle/wrapper/gradle-wrapper.properties
+          sed -i 's|gradle-9\.[0-9]*\.[0-9]*-bin|gradle-9.5.1-bin|' gradle/wrapper/gradle-wrapper.properties
           grep distributionUrl gradle/wrapper/gradle-wrapper.properties
 
       - name: Generate signing keystore
