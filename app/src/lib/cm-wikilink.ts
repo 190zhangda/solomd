@@ -205,6 +205,51 @@ const wikilinkTheme = EditorView.theme({
 
 // ---- Autocomplete ---------------------------------------------------------
 
+/**
+ * Collect headings of `markdown` as completion options (`#Heading` suffix
+ * entries for `[[Note#` queries). Mirrors extractOutline's fence/heading
+ * walk so embedded-code headings are not offered.
+ */
+function headingCompletions(markdown: string, labelPrefix: string): Completion[] {
+  const out: Completion[] = [];
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  let fenceChar = '';
+  let fenceLen = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fenceMatch) {
+      const run = fenceMatch[1];
+      const rest = fenceMatch[2];
+      if (!fenceChar) {
+        if (run[0] !== '`' || !rest.includes('`')) {
+          fenceChar = run[0];
+          fenceLen = run.length;
+          continue;
+        }
+      } else if (run[0] === fenceChar && run.length >= fenceLen && /^\s*$/.test(rest)) {
+        fenceChar = '';
+        fenceLen = 0;
+        continue;
+      }
+    }
+    if (fenceChar) continue;
+    const m = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (m) {
+      const text = m[2].trim();
+      if (text) {
+        out.push({
+          label: `${labelPrefix}#${text}`,
+          detail: `H${m[1].length}`,
+          type: 'heading',
+          boost: 60 - m[1].length,
+        });
+      }
+    }
+  }
+  return out;
+}
+
 function wikilinkComplete(context: CompletionContext): CompletionResult | null {
   // #108: never run completion while an IME composition is active. With
   // autocompletion's activateOnTyping, every pinyin keystroke would start a
@@ -216,6 +261,65 @@ function wikilinkComplete(context: CompletionContext): CompletionResult | null {
   const match = context.matchBefore(/\[\[([^\[\]\n]*)$/);
   if (!match) return null;
   const query = match.text.slice(2);
+  // `[[Note#` / `[[Note#frag` — offer headings of the matching note(s).
+  // Obsidian behaviour: typing the `#` swaps the file list for a heading list.
+  const hashIdx = query.indexOf('#');
+  if (hashIdx >= 0) {
+    const targetQuery = query.slice(0, hashIdx).trim().toLowerCase();
+    const frag = query.slice(hashIdx + 1).trim().toLowerCase();
+    let options: Completion[] = [];
+    try {
+      const idx = useWorkspaceIndexStore();
+      let entries = idx.entries;
+      if (targetQuery) {
+        entries = entries.filter((e) => {
+          const stem = e.stem.toLowerCase();
+          const title = (e.title || '').toLowerCase();
+          const path = e.path.replace(/\\/g, '/').toLowerCase();
+          return (
+            stem === targetQuery ||
+            stem.startsWith(targetQuery) ||
+            stem.includes(targetQuery) ||
+            title === targetQuery ||
+            title.startsWith(targetQuery) ||
+            title.includes(targetQuery) ||
+            path.includes(targetQuery)
+          );
+        });
+      }
+      // The Rust indexer pre-extracts every note's headings into the entry.
+      for (const e of entries.slice(0, 8)) {
+        const headings = e.headings || [];
+        for (const h of headings) {
+          const hl = h.toLowerCase();
+          if (frag && !hl.includes(frag) && !hl.startsWith(frag)) continue;
+          options.push({
+            label: `#${h}`,
+            detail: targetQuery ? e.stem : undefined,
+            type: 'heading',
+            boost: 70,
+            apply: (view: EditorView, _completion: Completion, from: number, to: number) => {
+              // `from` sits right after the `#` (match.from+2+hashIdx+1), so
+              // re-insert the full `#Heading]]` fragment here.
+              const insertText = `#${h}]]`;
+              view.dispatch({
+                changes: { from, to, insert: insertText },
+                selection: { anchor: from + insertText.length },
+              });
+            },
+          });
+        }
+      }
+    } catch {
+      return null;
+    }
+    if (options.length === 0) return null;
+    return {
+      from: match.from + 2 + hashIdx + 1,
+      options: options.slice(0, 30),
+      validFor: /^[^\[\]\n]*$/,
+    };
+  }
   if (!context.explicit && query.length === 0) {
     // Don't autoshow on empty `[[`; user can press Ctrl+Space if they want to.
     return null;
