@@ -216,9 +216,14 @@ const html = computed(() => {
   // And for KaTeX / highlight.js arriving after the first render.
   void renderDepsVersion.value;
   const source = props.source || '';
-  return rewriteImageUrls(renderMarkdown(source), extractImageRoot(source), props.filePath, {
-    useRemoteCache: true,
-  });
+  return rewriteImageUrls(
+    renderMarkdown(source, { hideFrontMatter: true }),
+    extractImageRoot(source),
+    props.filePath,
+    {
+      useRemoteCache: true,
+    },
+  );
 });
 
 // #837 — Hydrate Obsidian note & block embeds (`![[Note]]`, `![[Note#^id]]`,
@@ -280,7 +285,7 @@ async function processNoteEmbeds() {
       });
       if (seq !== noteEmbedRenderSeq || !host.value || !node.isConnected) return;
       const rendered = rewriteImageUrls(
-        renderMarkdown(expanded),
+        renderMarkdown(expanded, { hideFrontMatter: true }),
         extractImageRoot(expanded),
         loaded.resolvedPath ?? props.filePath,
         { useRemoteCache: true },
