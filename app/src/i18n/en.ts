@@ -343,6 +343,7 @@ export const en = {
     sortBy: "Sort",
     sortNameAsc: "Name (A→Z)",
     sortNameDesc: "Name (Z→A)",
+    sortNameMixed: "Name (mixed, folders interleaved)",
     sortCreatedAsc: "Created (oldest first)",
     sortCreatedDesc: "Created (newest first)",
     sortModifiedDesc: "Modified (newest first)",

@@ -349,6 +349,7 @@ export const ko: I18n = {
     sortBy: "정렬",
     sortNameAsc: "이름 (A→Z)",
     sortNameDesc: "이름 (Z→A)",
+    sortNameMixed: "이름 (혼합, 폴더 섞어 정렬)",
     sortCreatedAsc: "만든 날짜 (오래된 순)",
     sortCreatedDesc: "만든 날짜 (최신 순)",
     sortModifiedDesc: "수정한 날짜 (최신 순)",

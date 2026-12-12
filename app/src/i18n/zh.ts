@@ -344,6 +344,7 @@ export const zh: I18n = {
     sortBy: "排序",
     sortNameAsc: "名称（A→Z）",
     sortNameDesc: "名称（Z→A）",
+    sortNameMixed: "名称混排（文件与文件夹一起排）",
     sortCreatedAsc: "创建时间（旧→新）",
     sortCreatedDesc: "创建时间（新→旧）",
     sortModifiedDesc: "修改时间（新→旧）",

@@ -349,6 +349,7 @@ export const ja: I18n = {
     sortBy: "並べ替え",
     sortNameAsc: "名前（A→Z）",
     sortNameDesc: "名前（Z→A）",
+    sortNameMixed: "名前（混在、フォルダーも混ぜる）",
     sortCreatedAsc: "作成日時（古い順）",
     sortCreatedDesc: "作成日時（新しい順）",
     sortModifiedDesc: "更新日時（新しい順）",

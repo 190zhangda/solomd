@@ -349,6 +349,7 @@ export const it: I18n = {
     sortBy: "Ordina",
     sortNameAsc: "Nome (A→Z)",
     sortNameDesc: "Nome (Z→A)",
+    sortNameMixed: "Nome (misto, cartelle intercalate)",
     sortCreatedAsc: "Creazione (meno recenti prima)",
     sortCreatedDesc: "Creazione (più recenti prima)",
     sortModifiedDesc: "Modifica (più recenti prima)",

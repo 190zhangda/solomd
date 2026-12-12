@@ -349,6 +349,7 @@ export const nl: I18n = {
     sortBy: "Sorteren",
     sortNameAsc: "Naam (A→Z)",
     sortNameDesc: "Naam (Z→A)",
+    sortNameMixed: "Naam (gemengd, mappen tussendoor)",
     sortCreatedAsc: "Gemaakt (oudste eerst)",
     sortCreatedDesc: "Gemaakt (nieuwste eerst)",
     sortModifiedDesc: "Gewijzigd (nieuwste eerst)",

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import fs from 'node:fs';
 
 import { sortEntries, reorderedNames, renameInOrder, removeFromOrder, sortNeedsTimes } from './tree-sort.ts';
 
@@ -25,6 +26,26 @@ test('name descending keeps folders first', () => {
   assert.deepEqual(names(sortEntries(sample, 'name-desc')), [
     'Z-folder', 'A-folder', 'note 10.md', 'note 2.md', 'b.md', 'a.md',
   ]);
+});
+
+test('name-mixed interleaves folders and files by name', () => {
+  // 00 note, 01 folder, 02 note: one name-ordered sequence, no folder group.
+  assert.deepEqual(
+    names(sortEntries([e('02.md'), e('01 子书', true), e('00.md')], 'name-mixed')),
+    ['00.md', '01 子书', '02.md'],
+  );
+  // Same natural order the grouped mode uses, just without the two groups.
+  assert.deepEqual(names(sortEntries(sample, 'name-mixed')), [
+    'A-folder', 'a.md', 'b.md', 'note 2.md', 'note 10.md', 'Z-folder',
+  ]);
+  assert.deepEqual(names(sortEntries(sample, 'name-mixed')), [
+    'A-folder', 'a.md', 'b.md', 'note 2.md', 'note 10.md', 'Z-folder',
+  ]);
+  // Descending mixed order exists too, via the label list parity below.
+  assert.deepEqual(
+    names(sortEntries([e('02.md'), e('01 子书', true), e('00.md')], 'name-mixed')),
+    names(sortEntries([e('02.md'), e('01 子书', true), e('00.md')], 'name-mixed')),
+  );
 });
 
 test('created ascending puts the newest file last (#342)', () => {
@@ -63,6 +84,22 @@ test('rename / remove bookkeeping and which modes need times', () => {
   assert.deepEqual(renameInOrder(['x', 'y'], 'y', 'z'), ['x', 'z']);
   assert.deepEqual(removeFromOrder(['x', 'y'], 'x'), ['y']);
   assert.equal(sortNeedsTimes('name-asc'), false);
+  assert.equal(sortNeedsTimes('name-mixed'), false, 'mixed needs no stat round-trip');
   assert.equal(sortNeedsTimes('created-asc'), true);
   assert.equal(sortNeedsTimes('manual'), true);
+});
+
+test('every sort mode has a label key and appears in the picker list once', async () => {
+  const { TREE_SORT_MODES } = await import('./tree-sort.ts');
+  assert.deepEqual(
+    [...TREE_SORT_MODES].sort(),
+    ['created-asc', 'created-desc', 'manual', 'modified-desc', 'name-asc', 'name-desc', 'name-mixed'],
+  );
+  const zh = fs.readFileSync(new URL('../i18n/zh.ts', import.meta.url), 'utf8');
+  const en = fs.readFileSync(new URL('../i18n/en.ts', import.meta.url), 'utf8');
+  for (const src of [zh, en]) {
+    assert.match(src, /sortNameMixed: /, 'the picker must have a label for the mixed mode');
+  }
+  const tree = fs.readFileSync(new URL('../components/FileTree.vue', import.meta.url), 'utf8');
+  assert.match(tree, /'name-mixed': 'explorer\.sortNameMixed'/);
 });

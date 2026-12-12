@@ -1,15 +1,20 @@
 /**
  * #342 — how the file tree orders a folder's children.
  *
- * Folders always come before files, whatever the mode; every mode below
+ * Every mode except `name-mixed` keeps folders grouped before files; the mode
  * applies within each group. Alphabetical was the only order until a user
  * pointed out that a file they had just created landed in the middle of the
  * list instead of at the end where they were looking for it.
+ *
+ * `name-mixed` is the exception: numbered folders interleaved with numbered
+ * notes (`00.md`, `01 子书/`, `02.md`) read as one sequence, so files and
+ * folders sort together by name there.
  */
 
 export type TreeSortMode =
   | 'name-asc'
   | 'name-desc'
+  | 'name-mixed'
   | 'created-asc'
   | 'created-desc'
   | 'modified-desc'
@@ -18,6 +23,7 @@ export type TreeSortMode =
 export const TREE_SORT_MODES: TreeSortMode[] = [
   'name-asc',
   'name-desc',
+  'name-mixed',
   'created-asc',
   'created-desc',
   'modified-desc',
@@ -44,9 +50,7 @@ export interface SortableEntry {
 /** Whether the mode needs `list_dir` to stat each entry for its times. */
 export function sortNeedsTimes(mode: TreeSortMode): boolean {
   return mode === 'created-asc' || mode === 'created-desc' || mode === 'modified-desc' || mode === 'manual';
-}
-
-export function isTreeSortMode(v: unknown): v is TreeSortMode {
+}export function isTreeSortMode(v: unknown): v is TreeSortMode {
   return typeof v === 'string' && (TREE_SORT_MODES as string[]).includes(v);
 }
 
@@ -103,6 +107,10 @@ export function sortEntries<T extends SortableEntry>(
             : mode === 'manual'
               ? byManual(manualOrder)
               : byName;
+  if (mode === 'name-mixed') {
+    // Numbered notes and folders interleave by name: `00.md`, `01 子书/`, `02.md`.
+    return entries.slice().sort(byName);
+  }
   const dirs = entries.filter((e) => e.is_dir).sort(cmp);
   const files = entries.filter((e) => !e.is_dir).sort(cmp);
   return [...dirs, ...files];

@@ -349,6 +349,7 @@ export const tr: I18n = {
     sortBy: "Sırala",
     sortNameAsc: "Ad (A→Z)",
     sortNameDesc: "Ad (Z→A)",
+    sortNameMixed: "Ad (karışık, klasörler araya serpilir)",
     sortCreatedAsc: "Oluşturma (eskiden yeniye)",
     sortCreatedDesc: "Oluşturma (yeniden eskiye)",
     sortModifiedDesc: "Değiştirme (yeniden eskiye)",

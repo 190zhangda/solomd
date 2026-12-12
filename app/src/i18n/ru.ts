@@ -343,6 +343,7 @@ export const ru: I18n = {
     sortBy: 'Сортировка',
     sortNameAsc: 'Имя (А→Я)',
     sortNameDesc: 'Имя (Я→А)',
+    sortNameMixed: 'Имя (вперемешку, папки вперемешку)',
     sortCreatedAsc: 'Дата создания (сначала старые)',
     sortCreatedDesc: 'Дата создания (сначала новые)',
     sortModifiedDesc: 'Дата изменения (сначала новые)',

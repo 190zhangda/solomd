@@ -349,6 +349,7 @@ export const sv: I18n = {
     sortBy: "Sortera",
     sortNameAsc: "Namn (A→Ö)",
     sortNameDesc: "Namn (Ö→A)",
+    sortNameMixed: "Namn (blandat, mappar emellan)",
     sortCreatedAsc: "Skapad (äldst först)",
     sortCreatedDesc: "Skapad (nyast först)",
     sortModifiedDesc: "Ändrad (nyast först)",

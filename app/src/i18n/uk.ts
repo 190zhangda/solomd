@@ -349,6 +349,7 @@ export const uk: I18n = {
     sortBy: "Сортування",
     sortNameAsc: "Назва (А→Я)",
     sortNameDesc: "Назва (Я→А)",
+    sortNameMixed: "Назва (змішано, папки впереміш)",
     sortCreatedAsc: "Створено (спочатку старі)",
     sortCreatedDesc: "Створено (спочатку нові)",
     sortModifiedDesc: "Змінено (спочатку нові)",

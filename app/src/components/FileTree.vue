@@ -419,6 +419,7 @@ function sortLabel(mode: TreeSortMode): string {
   const key = {
     'name-asc': 'explorer.sortNameAsc',
     'name-desc': 'explorer.sortNameDesc',
+    'name-mixed': 'explorer.sortNameMixed',
     'created-asc': 'explorer.sortCreatedAsc',
     'created-desc': 'explorer.sortCreatedDesc',
     'modified-desc': 'explorer.sortModifiedDesc',
