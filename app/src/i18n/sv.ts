@@ -2577,6 +2577,7 @@ export const sv: I18n = {
       inspector: "Properties Inspector (YAML)",
       insertFrontmatter: "Insert YAML Frontmatter",
       formatBar: "Formatting Bar",
+      syncNow: "Synkronisera nu (ladda upp och ner)",
       focusMode: "Focus Mode",
       theme: "Toggle Light / Dark Theme",
       gitAdd: "Git Add (Stage)",

@@ -2560,6 +2560,7 @@ export const ko: I18n = {
       inspector: "Properties Inspector (YAML)",
       insertFrontmatter: "Insert YAML Frontmatter",
       formatBar: "Formatting Bar",
+      syncNow: "지금 동기화 (업로드 및 다운로드)",
       focusMode: "Focus Mode",
       theme: "Toggle Light / Dark Theme",
       gitAdd: "Git Add (Stage)",

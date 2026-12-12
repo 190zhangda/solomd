@@ -2589,6 +2589,7 @@ export const en = {
       inspector: "Properties Inspector (YAML)",
       insertFrontmatter: "Insert YAML Frontmatter",
       formatBar: "Formatting Bar",
+      syncNow: "Sync Now (Upload & Download)",
       focusMode: "Focus Mode",
       theme: "Toggle Light / Dark Theme",
       gitAdd: "Git Add (Stage)",

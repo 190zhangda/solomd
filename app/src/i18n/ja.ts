@@ -2560,6 +2560,7 @@ export const ja: I18n = {
       inspector: "Properties Inspector (YAML)",
       insertFrontmatter: "Insert YAML Frontmatter",
       formatBar: "Formatting Bar",
+      syncNow: "今すぐ同期（アップロードとダウンロード）",
       focusMode: "Focus Mode",
       theme: "Toggle Light / Dark Theme",
       gitAdd: "Git Add (Stage)",

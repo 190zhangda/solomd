@@ -2560,6 +2560,7 @@ export const it: I18n = {
       inspector: "Properties Inspector (YAML)",
       insertFrontmatter: "Insert YAML Frontmatter",
       formatBar: "Formatting Bar",
+      syncNow: "Sincronizza ora (carica e scarica)",
       focusMode: "Focus Mode",
       theme: "Toggle Light / Dark Theme",
       gitAdd: "Git Add (Stage)",

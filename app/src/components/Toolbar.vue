@@ -143,6 +143,30 @@ function onOpenCustomizeEvent() {
 function onInsertFrontmatterQuick() {
   window.dispatchEvent(new CustomEvent('solomd:insert-frontmatter'));
 }
+
+/**
+ * Manual one-click sync for when auto-sync did not fire (offline at save time,
+ * auto-sync off, a vault that only syncs on demand): push everything configured,
+ * then pull. Runs through the same event channels the conflict modal uses, so it
+ * works for every enabled backend and shares their guards and toasts.
+ */
+const syncNowBusy = ref(false);
+async function onSyncNowQuick() {
+  if (syncNowBusy.value) return;
+  syncNowBusy.value = true;
+  try {
+    window.dispatchEvent(
+      new CustomEvent('solomd:trigger-sync-push', { detail: { source: 'toolbar-sync-now' } }),
+    );
+    // Let the push finish before pulling, so a follow-up pull sees what was uploaded.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    window.dispatchEvent(
+      new CustomEvent('solomd:trigger-sync-pull', { detail: { reason: '工具栏手动同步下载' } }),
+    );
+  } finally {
+    syncNowBusy.value = false;
+  }
+}
 function onToggleInspectorQuick() {
   settings.toggleInspector();
 }
@@ -1249,6 +1273,17 @@ onBeforeUnmount(() => {
           >
             <span v-if="isCustomGlyphIcon(builtinIconFor('formatBar', 'type'))" class="icon-btn__glyph">{{ builtinIconFor('formatBar', 'type') }}</span>
             <Icon v-else :name="builtinIconFor('formatBar', 'type')" />
+          </button>
+          <button
+            v-if="!isNarrow && hasToolbarItem('syncNow')"
+            class="icon-btn"
+            :disabled="syncNowBusy"
+            @click="onSyncNowQuick"
+            :title="t('toolbarCustom.item.syncNow')"
+            :aria-label="t('toolbarCustom.item.syncNow')"
+          >
+            <span v-if="isCustomGlyphIcon(builtinIconFor('syncNow', 'sync'))" class="icon-btn__glyph">{{ builtinIconFor('syncNow', 'sync') }}</span>
+            <Icon v-else :name="builtinIconFor('syncNow', 'sync')" />
           </button>
           <button
             v-if="!isNarrow && hasToolbarItem('focusMode')"

@@ -17,6 +17,7 @@ export type BuiltinToolbarItemId =
   | 'inspector'
   | 'insertFrontmatter'
   | 'formatBar'
+  | 'syncNow'
   | 'focusMode'
   | 'theme'
   | 'gitAdd'
@@ -57,6 +58,7 @@ export const ALL_TOOLBAR_ITEMS: ToolbarItemMeta[] = [
   { id: 'inspector', icon: 'info', labelKey: 'toolbarCustom.item.inspector', group: 'writing' },
   { id: 'insertFrontmatter', icon: 'code', labelKey: 'toolbarCustom.item.insertFrontmatter', group: 'writing' },
   { id: 'formatBar', icon: 'type', labelKey: 'toolbarCustom.item.formatBar', group: 'writing' },
+  { id: 'syncNow', icon: 'sync', labelKey: 'toolbarCustom.item.syncNow', group: 'core' },
   { id: 'focusMode', icon: 'maximize', labelKey: 'toolbarCustom.item.focusMode', group: 'writing' },
   { id: 'theme', icon: 'sun', labelKey: 'toolbarCustom.item.theme', group: 'writing' },
   { id: 'gitAdd', icon: 'plus', labelKey: 'toolbarCustom.item.gitAdd', group: 'git' },

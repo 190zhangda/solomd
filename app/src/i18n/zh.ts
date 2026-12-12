@@ -2564,6 +2564,7 @@ export const zh: I18n = {
       inspector: "属性检查器（YAML）",
       insertFrontmatter: "插入 YAML Frontmatter",
       formatBar: "格式工具栏开关",
+      syncNow: "同步（上传并下载）",
       focusMode: "专注模式",
       theme: "切换明暗主题",
       gitAdd: "Git Add（暂存）",

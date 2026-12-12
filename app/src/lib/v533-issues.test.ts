@@ -48,6 +48,26 @@ describe('v5.3.3 issue fixes (#620, #622, #626, #628, #629, #630, #631)', () => 
     }
   });
 
+  it('fork: toolbar offers a manual sync-now button wired to push and pull', () => {
+    const meta = ALL_TOOLBAR_ITEMS.find((i) => i.id === 'syncNow');
+    assert.ok(meta, 'syncNow must be a registered toolbar item');
+    assert.equal(meta.labelKey, 'toolbarCustom.item.syncNow');
+
+    const toolbar = fs.readFileSync(path.join(root, 'components/Toolbar.vue'), 'utf8');
+    assert.match(toolbar, /hasToolbarItem\('syncNow'\)/);
+    assert.match(toolbar, /onSyncNowQuick/);
+    // Push first, then pull: the manual button must not pull over unsynced work.
+    const pushAt = toolbar.indexOf('solomd:trigger-sync-push');
+    const pullAt = toolbar.indexOf('solomd:trigger-sync-pull');
+    assert.ok(pushAt >= 0 && pullAt > pushAt, 'sync-now dispatches push before pull');
+    assert.match(toolbar, /syncNowBusy/);
+
+    for (const lang of ['zh', 'en', 'de', 'ja', 'ko', 'fr', 'es', 'it', 'ru', 'pt', 'nl', 'sv', 'tr', 'uk', 'pl']) {
+      const src = fs.readFileSync(path.join(root, 'i18n', `${lang}.ts`), 'utf8');
+      assert.match(src, /syncNow: "/, `${lang}.ts must label the syncNow item`);
+    }
+  });
+
   it('#630, #631 & #657: PaneTabBar has no data-tauri-drag-region and keeps clean bottom-accent active tab', () => {
     const tabBar = fs.readFileSync(path.join(root, 'components/PaneTabBar.vue'), 'utf8');
     assert.doesNotMatch(tabBar, /:data-tauri-drag-region=/);
