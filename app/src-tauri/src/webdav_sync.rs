@@ -1759,12 +1759,59 @@ pub fn sync_local_dirs_from_manifest(
         push_ancestor_dirs(rel, &mut remote_active_dirs);
     }
 
+    // Files deleted here since the last sync are left alone by pull (see
+    // `is_unpushed_local_deletion`), so a folder that held only such files was
+    // deleted here too and must not come back empty. Their entries stay in the
+    // remote manifest until the next push carries the deletion up.
+    let this_client_id = get_or_create_workspace_client_id(workspace);
+    let kept_local_deletes: Vec<String> = remote_manifest
+        .files
+        .iter()
+        .filter(|&(rel, entry)| {
+            !workspace.join(rel).exists()
+                && is_unpushed_local_deletion(local_base, rel, entry, &this_client_id)
+        })
+        .map(|(rel, _entry)| rel.clone())
+        .collect();
+    // `f` lives somewhere inside directory `d`.
+    let under = |d: &str, f: &str| {
+        f.len() > d.len() && f.starts_with(d) && f.as_bytes()[d.len()] == b'/'
+    };
+    let remote_dirs_known_locally = |remote_dir: &str| {
+        local_base
+            .map(|b| {
+                b.dirs
+                    .iter()
+                    .any(|d| d.replace('\\', "/").trim_matches('/') == remote_dir)
+            })
+            .unwrap_or(false)
+    };
+
     // 1. Ensure all remote 1st-level & recursive subdirectories exist locally
     for dir_rel in &remote_active_dirs {
         let Ok(target) = resolve_safe_workspace_rel(workspace, dir_rel) else {
             continue;
         };
-        if !target.exists() && std::fs::create_dir_all(&target).is_ok() {
+        if target.exists() {
+            continue;
+        }
+        if kept_local_deletes.iter().any(|f| under(dir_rel, f)) {
+            // Skip the folder only when nothing that must come back lives under
+            // it: no file still due from the cloud, and no folder recorded
+            // remotely that this workspace never had.
+            let has_incoming_file = remote_manifest.files.keys().any(|f| {
+                !kept_local_deletes.iter().any(|kept| kept == f) && under(dir_rel, f)
+            });
+            let has_new_remote_subdir = remote_manifest.dirs.iter().any(|d| {
+                let clean = d.replace('\\', "/");
+                let clean = clean.trim_matches('/');
+                under(dir_rel, clean) && !remote_dirs_known_locally(clean)
+            });
+            if !has_incoming_file && !has_new_remote_subdir {
+                continue;
+            }
+        }
+        if std::fs::create_dir_all(&target).is_ok() {
             created += 1;
         }
     }
@@ -2057,6 +2104,35 @@ fn classify_missing_local_on_push(
     }
     MissingLocalDisposition::SafeDelete
 }
+
+/// Whether a remote-manifest entry is a file deleted on this device after the
+/// last sync that nothing else has touched since.
+///
+/// Push already reads exactly that shape as a deletion to propagate
+/// (`MissingLocalDisposition::SafeDelete`). Pull used to download such files
+/// straight back, so any pull that ran before the deletion was pushed — on
+/// startup, reconnect or wake, after a push that failed, or at all for a file
+/// removed outside the app, which schedules no push — quietly undid it. Pull
+/// now skips them: the workspace stays as the user left it, the next push
+/// carries the deletion to the cloud, and until then every later pull skips
+/// the file again (its `local_base` entry is kept).
+///
+/// The other two dispositions still download: `KeepRemoteNew` is a file
+/// another device created, and `PreserveRemoteModified` holds an edit made
+/// elsewhere that must not be discarded.
+fn is_unpushed_local_deletion(
+    local_base: Option<&SyncFolderManifest>,
+    local_rel: &str,
+    entry: &SyncFileManifestEntry,
+    this_client_id: &str,
+) -> bool {
+    classify_missing_local_on_push(local_base, local_rel, entry, this_client_id)
+        == MissingLocalDisposition::SafeDelete
+}
+
+/// Appended to a pull's result message when locally deleted files were left
+/// alone. useGithubSync.ts matches on this text to push those deletions.
+const KEPT_LOCAL_DELETES_NOTE: &str = "本地删除待上传同步";
 
 /// #769 + #777 — Merge entries that exist in the remote manifest but are absent locally:
 /// preserve newly created remote files (`KeepRemoteNew`) and protect files that
@@ -5573,6 +5649,7 @@ async fn webdav_pull_workspace_inner(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
 
     while let Some(rel_dir) = queue.pop() {
         if !visited_dirs.insert(rel_dir.clone()) {
@@ -5651,6 +5728,14 @@ async fn webdav_pull_workspace_inner(
                 }
 
                 if let Some(me) = manifest_entry {
+                    // Deleted here after the last sync and untouched on the cloud since:
+                    // leave it deleted for the next push to carry up.
+                    if !local_target.exists()
+                        && is_unpushed_local_deletion(local_base.as_ref(), &local_rel, me, &this_client_id)
+                    {
+                        kept_local_deletes += 1;
+                        continue;
+                    }
                     if local_target.exists() {
                         if let Ok(existing_bytes) = std::fs::read(&local_target) {
                             if sha256_hex(&existing_bytes) == me.sha256 {
@@ -5789,6 +5874,11 @@ async fn webdav_pull_workspace_inner(
         format!("，检测到 {conflicts} 处多端冲突并已保存冲突副本")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     let msg = if enc_key.is_some() {
         format!("已从 WebDAV ({target_remote}) 下载并解密 {downloaded} 个文件（跳过未改动 {skipped} 个{conflict_note}）")
@@ -6493,6 +6583,8 @@ pub fn cloud_vault_pull_options_inner(
 
     let mut downloaded = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
+    let this_client_id = get_or_create_workspace_client_id(workspace);
     let mut pulled_files_map: BTreeMap<String, SyncFileManifestEntry> = local_base
         .as_ref()
         .map(|b| b.files.clone())
@@ -6514,6 +6606,16 @@ pub fn cloud_vault_pull_options_inner(
         let local_target = workspace.join(&local_rel);
         if !should_sync_file(&local_target) {
             continue;
+        }
+        // Deleted here after the last sync and untouched on the cloud since:
+        // leave it deleted for the next push to carry up.
+        if !local_target.exists() {
+            if let Some(me) = folder_manifest.as_ref().and_then(|fm| fm.files.get(&local_rel)) {
+                if is_unpushed_local_deletion(local_base.as_ref(), &local_rel, me, &this_client_id) {
+                    kept_local_deletes += 1;
+                    continue;
+                }
+            }
         }
         let raw_bytes = std::fs::read(&file_path)
             .map_err(|e| format!("读取网盘文件 {rem_rel_no_enc} 失败: {e}"))?;
@@ -6657,6 +6759,11 @@ pub fn cloud_vault_pull_options_inner(
         format!("（检测到 {conflicts} 处多端并发修改，已自动生成冲突副本并保留历史快照）")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     let final_msg = format!(
         "已从网盘专用目录同步还原 {downloaded} 个文件 ({}){conflict_note}",
@@ -7144,7 +7251,15 @@ pub async fn cloud_api_poll_device_auth(
                         .get("refresh_token")
                         .and_then(|v| v.as_str())
                         .map(|s| s.to_string()),
-                    message: "OneDrive 授权成功！已自动填入 Access Token".into(),
+                    message: if json
+                        .get("refresh_token")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|s| !s.trim().is_empty())
+                    {
+                        "OneDrive 授权成功！已自动填入 Access Token，并已保存长期登录（过期自动续期）".into()
+                    } else {
+                        "OneDrive 授权成功！已自动填入 Access Token（未返回 refresh token，约 1 小时后需重新授权）".into()
+                    },
                 });
             }
             let err = json
@@ -7200,6 +7315,75 @@ pub async fn cloud_api_poll_device_auth(
         }
         other => Err(format!("不支持的设备码轮询类型: {other}")),
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OnedriveRefreshedToken {
+    pub access_token: String,
+    /// OneDrive replaces the refresh token on every use; the caller must store this one.
+    pub refresh_token: Option<String>,
+}
+
+/// Exchange a OneDrive refresh token (public client, device-code flow) for a new
+/// access token. The access token lives about an hour; the refresh token lasts
+/// as long as it is used at least once every 90 days.
+#[tauri::command]
+pub async fn cloud_api_refresh_onedrive_token(
+    client_id: String,
+    client_secret: Option<String>,
+    refresh_token: String,
+) -> Result<OnedriveRefreshedToken, String> {
+    let custom_cid = client_id.trim();
+    let cid = if custom_cid.is_empty() {
+        DEFAULT_ONEDRIVE_OAUTH_CLIENT_ID
+    } else {
+        custom_cid
+    };
+    let rt = refresh_token.trim();
+    if rt.is_empty() {
+        return Err("没有可用的 OneDrive refresh token，请重新授权".into());
+    }
+    let secret = client_secret.unwrap_or_default();
+    let mut form: Vec<(&str, &str)> = vec![
+        ("grant_type", "refresh_token"),
+        ("client_id", cid),
+        ("refresh_token", rt),
+        ("scope", "Files.ReadWrite offline_access"),
+    ];
+    if !secret.trim().is_empty() {
+        form.push(("client_secret", secret.trim()));
+    }
+    let client = build_client()?;
+    let resp = client
+        .post("https://login.microsoftonline.com/common/oauth2/v2.0/token")
+        .form(&form)
+        .send()
+        .await
+        .map_err(|e| format!("刷新 OneDrive Token 失败: {e}"))?;
+    let json: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("解析 OneDrive 刷新响应失败: {e}"))?;
+    if let Some(token) = json.get("access_token").and_then(|v| v.as_str()) {
+        return Ok(OnedriveRefreshedToken {
+            access_token: token.to_string(),
+            refresh_token: json
+                .get("refresh_token")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string()),
+        });
+    }
+    // `error_description` carries the AADSTS detail; `error` is the grant name the
+    // frontend matches on (invalid_grant, interaction_required, …).
+    let code = json
+        .get("error")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown");
+    let desc = json
+        .get("error_description")
+        .and_then(|v| v.as_str())
+        .unwrap_or("未知错误");
+    Err(format!("刷新 OneDrive Token 失败 ({code}): {desc}"))
 }
 
 fn build_cloud_remote_file_path(provider: &str, remote_dir: &str) -> (String, String) {
@@ -9821,6 +10005,8 @@ async fn baidu_pull_folder(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
+    let this_client_id = get_or_create_workspace_client_id(workspace);
 
     for (server_path, fs_id) in remote_files {
         let rel_from_ws = server_path
@@ -9853,6 +10039,14 @@ async fn baidu_pull_folder(
 
             // Incremental check: skip download if local file already matches remote manifest SHA-256
             if let Some(me) = manifest_entry {
+                // Deleted here after the last sync and untouched on the cloud since:
+                // leave it deleted for the next push to carry up.
+                if !local_target.exists()
+                    && is_unpushed_local_deletion(local_base.as_ref(), &local_rel, me, &this_client_id)
+                {
+                    kept_local_deletes += 1;
+                    continue;
+                }
                 if local_target.exists() {
                     if let Ok(existing_bytes) = std::fs::read(&local_target) {
                         if sha256_hex(&existing_bytes) == me.sha256 {
@@ -9994,6 +10188,11 @@ async fn baidu_pull_folder(
         format!("，检测到 {conflicts} 处多端并发修改并已生成冲突副本与历史快照")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     Ok(WebdavSyncResult {
         uploaded: 0,
@@ -10392,6 +10591,7 @@ async fn onedrive_pull_folder(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
 
     for (local_rel, entry) in &manifest.files {
         let target_local = workspace.join(local_rel);
@@ -10400,6 +10600,14 @@ async fn onedrive_pull_folder(
             .and_then(|m| m.files.get(local_rel))
             .map(|e| e.sha256.as_str());
 
+        // Deleted here after the last sync and untouched on the cloud since:
+        // leave it deleted for the next push to carry up.
+        if !target_local.is_file()
+            && is_unpushed_local_deletion(local_base.as_ref(), local_rel, entry, &this_client_id)
+        {
+            kept_local_deletes += 1;
+            continue;
+        }
         if target_local.is_file() {
             if let Ok(existing) = std::fs::read(&target_local) {
                 let local_sha = sha256_hex(&existing);
@@ -10497,6 +10705,11 @@ async fn onedrive_pull_folder(
         format!("，检测到 {conflicts} 处多端并发修改并已生成冲突副本")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     Ok(WebdavSyncResult {
         uploaded: 0,
@@ -10910,6 +11123,7 @@ async fn dropbox_pull_folder(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
 
     for (local_rel, entry) in &manifest.files {
         let target_local = workspace.join(local_rel);
@@ -10918,6 +11132,14 @@ async fn dropbox_pull_folder(
             .and_then(|m| m.files.get(local_rel))
             .map(|e| e.sha256.as_str());
 
+        // Deleted here after the last sync and untouched on the cloud since:
+        // leave it deleted for the next push to carry up.
+        if !target_local.is_file()
+            && is_unpushed_local_deletion(local_base.as_ref(), local_rel, entry, &this_client_id)
+        {
+            kept_local_deletes += 1;
+            continue;
+        }
         if target_local.is_file() {
             if let Ok(existing) = std::fs::read(&target_local) {
                 let local_sha = sha256_hex(&existing);
@@ -11013,6 +11235,11 @@ async fn dropbox_pull_folder(
         format!("，检测到 {conflicts} 处多端并发修改并已生成冲突副本")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     Ok(WebdavSyncResult {
         uploaded: 0,
@@ -11599,6 +11826,7 @@ async fn alipan_pull_folder(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
     let mut folder_cache: BTreeMap<String, String> = BTreeMap::new();
 
     for (local_rel, entry) in &manifest.files {
@@ -11608,6 +11836,14 @@ async fn alipan_pull_folder(
             .and_then(|m| m.files.get(local_rel))
             .map(|e| e.sha256.as_str());
 
+        // Deleted here after the last sync and untouched on the cloud since:
+        // leave it deleted for the next push to carry up.
+        if !target_local.is_file()
+            && is_unpushed_local_deletion(local_base.as_ref(), local_rel, entry, &this_client_id)
+        {
+            kept_local_deletes += 1;
+            continue;
+        }
         if target_local.is_file() {
             if let Ok(existing) = std::fs::read(&target_local) {
                 let local_sha = sha256_hex(&existing);
@@ -11708,6 +11944,11 @@ async fn alipan_pull_folder(
         format!("，检测到 {conflicts} 处多端并发修改并已生成冲突副本")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     Ok(WebdavSyncResult {
         uploaded: 0,
@@ -12334,6 +12575,7 @@ async fn gdrive_pull_folder(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
     let mut folder_cache: BTreeMap<String, String> = BTreeMap::new();
 
     for (local_rel, entry) in &manifest.files {
@@ -12343,6 +12585,14 @@ async fn gdrive_pull_folder(
             .and_then(|m| m.files.get(local_rel))
             .map(|e| e.sha256.as_str());
 
+        // Deleted here after the last sync and untouched on the cloud since:
+        // leave it deleted for the next push to carry up.
+        if !target_local.is_file()
+            && is_unpushed_local_deletion(local_base.as_ref(), local_rel, entry, &this_client_id)
+        {
+            kept_local_deletes += 1;
+            continue;
+        }
         if target_local.is_file() {
             if let Ok(existing) = std::fs::read(&target_local) {
                 let local_sha = sha256_hex(&existing);
@@ -12443,6 +12693,11 @@ async fn gdrive_pull_folder(
         format!("，检测到 {conflicts} 处多端并发修改并已生成冲突副本")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     Ok(WebdavSyncResult {
         uploaded: 0,
@@ -13187,6 +13442,7 @@ async fn r2_pull_folder(
     let mut downloaded = 0usize;
     let mut skipped = 0usize;
     let mut conflicts = 0usize;
+    let mut kept_local_deletes = 0usize;
 
     for (local_rel, entry) in &manifest.files {
         let target_local = workspace.join(local_rel);
@@ -13195,6 +13451,14 @@ async fn r2_pull_folder(
             .and_then(|m| m.files.get(local_rel))
             .map(|e| e.sha256.as_str());
 
+        // Deleted here after the last sync and untouched on the cloud since:
+        // leave it deleted for the next push to carry up.
+        if !target_local.is_file()
+            && is_unpushed_local_deletion(local_base.as_ref(), local_rel, entry, &this_client_id)
+        {
+            kept_local_deletes += 1;
+            continue;
+        }
         if target_local.is_file() {
             if let Ok(existing) = std::fs::read(&target_local) {
                 let local_sha = sha256_hex(&existing);
@@ -13281,6 +13545,11 @@ async fn r2_pull_folder(
         format!("，检测到 {conflicts} 处多端并发修改并已生成冲突副本")
     } else {
         String::new()
+    };
+    let conflict_note = if kept_local_deletes > 0 {
+        format!("{conflict_note}，保留 {kept_local_deletes} 个{KEPT_LOCAL_DELETES_NOTE}")
+    } else {
+        conflict_note
     };
     Ok(WebdavSyncResult {
         uploaded: 0,
@@ -16204,6 +16473,101 @@ mod tests {
         assert!(!pc_b.join("notes/doc_5.md").exists(), "doc_5 must be deleted on PC B");
         assert!(!pc_b.join("notes/doc_6.md").exists(), "doc_6 must be deleted on PC B");
         assert!(!pc_b.join("empty_dir").exists(), "empty_dir must be deleted on PC B");
+    }
+
+    #[test]
+    fn fork_pull_before_push_keeps_local_deletion_and_its_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let pc_a = tmp.path().join("pc_a");
+        let pc_b = tmp.path().join("pc_b");
+        let vault_dir = tmp.path().join("vault");
+        std::fs::create_dir_all(pc_a.join("notes")).unwrap();
+        std::fs::create_dir_all(&pc_b).unwrap();
+        std::fs::create_dir_all(&vault_dir).unwrap();
+
+        // 1. Synced state: `keep.md` and a folder holding only `notes/gone.md`.
+        std::fs::write(pc_a.join("keep.md"), "# Keep\n").unwrap();
+        std::fs::write(pc_a.join("notes/gone.md"), "# Gone\n").unwrap();
+        cloud_vault_push_full_options_inner(&pc_a, &vault_dir, "", false, false, false, 5, false).unwrap();
+
+        // 2. The user deletes `notes/` (file and folder); a pull runs BEFORE the deletion is pushed.
+        std::fs::remove_file(pc_a.join("notes/gone.md")).unwrap();
+        std::fs::remove_dir(pc_a.join("notes")).unwrap();
+        let pull = cloud_vault_pull_options_inner(&pc_a, &vault_dir, "", false, false, false, 5).unwrap();
+
+        assert!(
+            pull.message.contains(KEPT_LOCAL_DELETES_NOTE),
+            "pull must report the kept deletion, got: {}",
+            pull.message
+        );
+        assert!(!pc_a.join("notes/gone.md").exists(), "a pull must not undo a local deletion");
+        assert!(!pc_a.join("notes").exists(), "the folder of the deleted file must not come back empty");
+        assert!(pc_a.join("keep.md").is_file());
+        assert!(
+            read_local_base_manifest(&pc_a).unwrap().files.contains_key("notes/gone.md"),
+            "local_base must still know the file so the next push propagates the deletion"
+        );
+
+        // 3. Another device adds a file to that folder: it must arrive without resurrecting `gone.md`.
+        cloud_vault_pull_options_inner(&pc_b, &vault_dir, "", false, false, false, 5).unwrap();
+        assert!(pc_b.join("notes/gone.md").is_file());
+        std::fs::write(pc_b.join("notes/new.md"), "# New on B\n").unwrap();
+        cloud_vault_push_full_options_inner(&pc_b, &vault_dir, "", false, false, false, 5, false).unwrap();
+        cloud_vault_pull_options_inner(&pc_a, &vault_dir, "", false, false, false, 5).unwrap();
+        assert!(pc_a.join("notes/new.md").is_file(), "file created by another device must be downloaded");
+        assert!(!pc_a.join("notes/gone.md").exists(), "locally deleted file must stay deleted");
+
+        // 4. The next push carries the deletion to the cloud; after that pull has nothing to keep.
+        cloud_vault_push_full_options_inner(&pc_a, &vault_dir, "", false, false, false, 5, false).unwrap();
+        assert!(
+            !read_merged_local_vault_manifest(&vault_dir).unwrap().files.contains_key("notes/gone.md"),
+            "push must propagate the deletion"
+        );
+        let pull_after = cloud_vault_pull_options_inner(&pc_a, &vault_dir, "", false, false, false, 5).unwrap();
+        assert!(
+            !pull_after.message.contains(KEPT_LOCAL_DELETES_NOTE),
+            "nothing is kept once the deletion is on the cloud, got: {}",
+            pull_after.message
+        );
+        assert!(!pc_a.join("notes/gone.md").exists());
+    }
+
+    #[test]
+    fn fork_sync_dirs_does_not_recreate_folder_of_locally_deleted_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let entry = |rel: &str, sha: &str| SyncFileManifestEntry {
+            local_rel: rel.to_string(),
+            remote_rel: rel.to_string(),
+            sha256: sha.to_string(),
+            size: 1,
+            updated_at: 100,
+            encrypted: false,
+            client_id: None,
+            rev: 0,
+            prev_sha256: None,
+        };
+        let mut remote = SyncFolderManifest::default();
+        remote.dirs.push("notes".into());
+        remote.files.insert("notes/gone.md".into(), entry("notes/gone.md", "a"));
+        let mut base = SyncFolderManifest::default();
+        base.files.insert("notes/gone.md".into(), entry("notes/gone.md", "a"));
+
+        // Deleted here since the last sync and unchanged on the cloud: the folder stays deleted.
+        let ws = tmp.path().join("ws");
+        std::fs::create_dir_all(&ws).unwrap();
+        assert_eq!(sync_local_dirs_from_manifest(&ws, &remote, Some(&base), "cloud_api"), (0, 0));
+        assert!(!ws.join("notes").exists());
+
+        // A file still due from the cloud under that folder brings the folder back.
+        remote.files.insert("notes/new.md".into(), entry("notes/new.md", "b"));
+        assert_eq!(sync_local_dirs_from_manifest(&ws, &remote, Some(&base), "cloud_api"), (1, 0));
+        assert!(ws.join("notes").is_dir());
+
+        // Without a local_base nothing is a deletion: a new device gets every folder.
+        let fresh = tmp.path().join("fresh");
+        std::fs::create_dir_all(&fresh).unwrap();
+        assert_eq!(sync_local_dirs_from_manifest(&fresh, &remote, None, "cloud_api"), (1, 0));
+        assert!(fresh.join("notes").is_dir());
     }
 
     #[test]

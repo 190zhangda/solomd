@@ -18,6 +18,14 @@ import {
   reportSyncAuthIssue,
   type SyncAuthGuideIssue,
 } from '../lib/sync-auth-guide';
+import {
+  clearCloudApiRefreshToken,
+  cloudApiAccessToken,
+  freshCloudApiAccessToken,
+  hasOneDriveRefreshToken,
+  isCloudApiTokenIssued,
+  storeCloudApiLogin,
+} from '../lib/cloud-api-token';
 
 export type SyncSubTab = 'git' | 'vaults' | 'cloud_api' | 'local_vault' | 'webdav' | 'history';
 
@@ -487,6 +495,10 @@ function onTokenInputChange() {
         : 'Automatically extracted Access Token from URL!',
     );
   }
+  // A token typed or pasted by hand belongs to another login than the saved OneDrive one.
+  if (!isCloudApiTokenIssued(settings)) {
+    clearCloudApiRefreshToken(settings);
+  }
   settings.persist();
 }
 
@@ -561,22 +573,7 @@ function selectApiProvider(
 }
 
 function getEffectiveApiToken(): string {
-  if (settings.cloudApiProvider === 'r2') {
-    const endpoint = settings.cloudR2Endpoint.trim();
-    const bucket = settings.cloudR2Bucket.trim();
-    const accessKeyId = settings.cloudR2AccessKeyId.trim();
-    const secretAccessKey = settings.cloudR2SecretAccessKey.trim();
-    if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
-      return '';
-    }
-    return JSON.stringify({
-      endpoint,
-      bucket,
-      access_key_id: accessKeyId,
-      secret_access_key: secretAccessKey,
-    });
-  }
-  return settings.cloudApiToken.trim();
+  return cloudApiAccessToken(settings);
 }
 
 async function startDeviceAuth() {
@@ -616,6 +613,7 @@ async function pollDeviceAuth() {
     const res = await invoke<{
       status: string;
       access_token?: string | null;
+      refresh_token?: string | null;
       message: string;
     }>('cloud_api_poll_device_auth', {
       provider: settings.cloudApiProvider,
@@ -625,8 +623,7 @@ async function pollDeviceAuth() {
     });
     apiStatusText.value = res.message;
     if (res.status === 'ok' && res.access_token) {
-      settings.cloudApiToken = res.access_token;
-      settings.persist();
+      storeCloudApiLogin(settings, { accessToken: res.access_token, refreshToken: res.refresh_token });
       clearSyncAuthIssue('cloud_api');
       apiStatusKind.value = 'ok';
       apiDeviceCode.value = '';
@@ -698,7 +695,7 @@ async function pushCloudApi(repairMissing = false) {
     const res = await invoke<{ uploaded: number; message: string; remote_updates_available?: number }>('cloud_api_push_workspace', {
       workspace: workspace.currentFolder,
       provider: settings.cloudApiProvider,
-      accessToken: getEffectiveApiToken(),
+      accessToken: await freshCloudApiAccessToken(settings),
       remotePath: settings.cloudApiRemotePath || '/SoloMD',
       passphrase: settings.cloudApiPassphrase,
       syncMode: settings.cloudApiSyncMode,
@@ -763,7 +760,7 @@ async function pullCloudApi() {
     const res = await invoke<{ downloaded: number; message: string }>('cloud_api_pull_workspace', {
       workspace: workspace.currentFolder,
       provider: settings.cloudApiProvider,
-      accessToken: getEffectiveApiToken(),
+      accessToken: await freshCloudApiAccessToken(settings),
       remotePath: settings.cloudApiRemotePath || '/SoloMD',
       passphrase: settings.cloudApiPassphrase,
       syncMode: settings.cloudApiSyncMode,
@@ -2100,6 +2097,17 @@ async function pullCloudVault() {
               : '✅ Complete Authorization & Fetch Token'
           }}
         </button>
+      </div>
+
+      <div
+        v-if="hasOneDriveRefreshToken(settings)"
+        style="padding: 8px 10px; border-radius: 6px; background: var(--bg-elevated, rgba(127,127,127,0.08)); font-size: 12px; line-height: 1.6;"
+      >
+        {{
+          settings.language === 'zh'
+            ? '🔐 已保存长期登录：Access Token 过期后会自动续期，无需每小时重新授权'
+            : '🔐 Persistent sign-in saved: an expired Access Token renews itself, no hourly re-auth'
+        }}
       </div>
 
       <div

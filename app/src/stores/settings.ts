@@ -518,6 +518,9 @@ interface Settings {
   cloudR2Bucket: string;
   cloudR2AccessKeyId: string;
   cloudR2SecretAccessKey: string;
+  // OneDrive only: lets an expired `cloudApiToken` renew itself (lib/cloud-api-token.ts).
+  cloudApiRefreshToken: string;
+  cloudApiTokenObtainedAt: number;
   // Local & Cloud Sync version snapshot retention settings
   syncMaxVersions: number;
   autoSnapshotOnSave: boolean;
@@ -1117,6 +1120,8 @@ function defaults(): Settings {
     cloudR2Bucket: '',
     cloudR2AccessKeyId: '',
     cloudR2SecretAccessKey: '',
+    cloudApiRefreshToken: '',
+    cloudApiTokenObtainedAt: 0,
     syncMaxVersions: 20,
     autoSnapshotOnSave: true,
     syncVaults: [],

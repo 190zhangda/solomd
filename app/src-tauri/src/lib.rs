@@ -446,6 +446,7 @@ pub fn run() {
             webdav_sync::cloud_api_build_quick_auth_url,
             webdav_sync::cloud_api_start_device_auth,
             webdav_sync::cloud_api_poll_device_auth,
+            webdav_sync::cloud_api_refresh_onedrive_token,
             webdav_sync::cloud_api_push_workspace,
             webdav_sync::cloud_api_pull_workspace,
             webdav_sync::sync_check_remote_updates_for_path,

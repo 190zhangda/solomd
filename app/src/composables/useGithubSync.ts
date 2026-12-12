@@ -30,6 +30,7 @@ import {
   reportSyncAuthIssue,
   type SyncIssueChannel,
 } from '../lib/sync-auth-guide';
+import { freshCloudApiAccessToken } from '../lib/cloud-api-token';
 
 export function useGithubSync() {
   const sync = useGithubSyncStore();
@@ -304,20 +305,7 @@ export function useGithubSync() {
       }
     }
 
-    const effectiveApiToken =
-      settings.cloudApiProvider === 'r2'
-        ? settings.cloudR2Endpoint.trim() &&
-          settings.cloudR2Bucket.trim() &&
-          settings.cloudR2AccessKeyId.trim() &&
-          settings.cloudR2SecretAccessKey.trim()
-          ? JSON.stringify({
-              endpoint: settings.cloudR2Endpoint.trim(),
-              bucket: settings.cloudR2Bucket.trim(),
-              access_key_id: settings.cloudR2AccessKeyId.trim(),
-              secret_access_key: settings.cloudR2SecretAccessKey.trim(),
-            })
-          : ''
-        : settings.cloudApiToken.trim();
+    const effectiveApiToken = await freshCloudApiAccessToken(settings);
 
     if (
       (forceAll || settings.cloudApiAutoSync) &&
@@ -494,6 +482,14 @@ export function useGithubSync() {
   let startupPullDone = false;
 
   /**
+   * Pull reports this suffix (KEPT_LOCAL_DELETES_NOTE in webdav_sync.rs) when it
+   * left files alone that were deleted here after the last sync. The cloud still
+   * has them, so push right away to carry the deletion up.
+   */
+  const KEPT_LOCAL_DELETES_RE = /本地删除待上传同步/;
+  let keptLocalDeletesPushAt = 0;
+
+  /**
    * #673 / #701 — Pull all enabled sync backends (Git, WebDAV, Cloud Vault, Cloud API)
    * on app startup and whenever the machine reconnects to the network so multi-device
    * edits stay in sync automatically.
@@ -502,6 +498,7 @@ export function useGithubSync() {
     const folder = workspace.currentFolder;
     if (!folder) return;
     let pulledAny = false;
+    let keptLocalDeletes = false;
 
     if (hasGitBackend() && sync.status?.linked) {
       await pullIfWanted();
@@ -524,6 +521,7 @@ export function useGithubSync() {
         });
         clearSyncAuthIssue('webdav');
         if ((res?.downloaded ?? 0) > 0) pulledAny = true;
+        if (KEPT_LOCAL_DELETES_RE.test(res?.message ?? '')) keptLocalDeletes = true;
         openConflictModalIfDetected(res?.message);
       } catch (e) {
         await handleSyncAuthIssue('webdav', e);
@@ -548,26 +546,14 @@ export function useGithubSync() {
         });
         clearSyncAuthIssue('local_vault');
         if ((res?.downloaded ?? 0) > 0) pulledAny = true;
+        if (KEPT_LOCAL_DELETES_RE.test(res?.message ?? '')) keptLocalDeletes = true;
         openConflictModalIfDetected(res?.message);
       } catch (e) {
         await handleSyncAuthIssue('local_vault', e);
       }
     }
 
-    const effectiveApiToken =
-      settings.cloudApiProvider === 'r2'
-        ? settings.cloudR2Endpoint.trim() &&
-          settings.cloudR2Bucket.trim() &&
-          settings.cloudR2AccessKeyId.trim() &&
-          settings.cloudR2SecretAccessKey.trim()
-          ? JSON.stringify({
-              endpoint: settings.cloudR2Endpoint.trim(),
-              bucket: settings.cloudR2Bucket.trim(),
-              access_key_id: settings.cloudR2AccessKeyId.trim(),
-              secret_access_key: settings.cloudR2SecretAccessKey.trim(),
-            })
-          : ''
-        : settings.cloudApiToken.trim();
+    const effectiveApiToken = await freshCloudApiAccessToken(settings);
     if (
       settings.cloudApiAutoSync &&
       effectiveApiToken &&
@@ -590,6 +576,7 @@ export function useGithubSync() {
         });
         clearSyncAuthIssue('cloud_api');
         if ((res?.downloaded ?? 0) > 0) pulledAny = true;
+        if (KEPT_LOCAL_DELETES_RE.test(res?.message ?? '')) keptLocalDeletes = true;
         openConflictModalIfDetected(res?.message);
       } catch (e) {
         await handleSyncAuthIssue('cloud_api', e, settings.cloudApiProvider);
@@ -598,6 +585,13 @@ export function useGithubSync() {
 
     if (pulledAny) {
       window.dispatchEvent(new CustomEvent('solomd:remote-pulled'));
+    }
+
+    // Push and pull call each other, so throttle: a push that cannot clear the
+    // deletions (offline, auth expired) must not start a push/pull loop.
+    if (keptLocalDeletes && Date.now() - keptLocalDeletesPushAt >= 60_000) {
+      keptLocalDeletesPushAt = Date.now();
+      await pushIfWanted(folder, { triggerReason: '同步下载后推送本地删除' });
     }
   }
 

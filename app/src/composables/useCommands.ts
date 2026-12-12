@@ -20,6 +20,7 @@ import {
   reportSyncAuthIssue,
   type SyncIssueChannel,
 } from '../lib/sync-auth-guide';
+import { freshCloudApiAccessToken } from '../lib/cloud-api-token';
 // opencc-js + pinyin-pro are dictionaries, not code; loading them at startup
 // cost every launch for a command most users never run.
 const loadChineseConvert = () => import('../lib/chinese-convert');
@@ -1021,20 +1022,7 @@ export function useCommands(): Command[] {
           toasts.warning(settings.language === 'zh' ? '请先打开一个工作区文件夹' : 'Open a workspace folder first');
           return;
         }
-        const token =
-          settings.cloudApiProvider === 'r2'
-            ? settings.cloudR2Endpoint.trim() &&
-              settings.cloudR2Bucket.trim() &&
-              settings.cloudR2AccessKeyId.trim() &&
-              settings.cloudR2SecretAccessKey.trim()
-              ? JSON.stringify({
-                  endpoint: settings.cloudR2Endpoint.trim(),
-                  bucket: settings.cloudR2Bucket.trim(),
-                  access_key_id: settings.cloudR2AccessKeyId.trim(),
-                  secret_access_key: settings.cloudR2SecretAccessKey.trim(),
-                })
-              : ''
-            : settings.cloudApiToken.trim();
+        const token = await freshCloudApiAccessToken(settings);
         if (!token) {
           window.dispatchEvent(new CustomEvent('solomd:open-settings', { detail: { section: 'sync' } }));
           toasts.info(
@@ -1078,20 +1066,7 @@ export function useCommands(): Command[] {
           toasts.warning(settings.language === 'zh' ? '请先打开一个工作区文件夹' : 'Open a workspace folder first');
           return;
         }
-        const token =
-          settings.cloudApiProvider === 'r2'
-            ? settings.cloudR2Endpoint.trim() &&
-              settings.cloudR2Bucket.trim() &&
-              settings.cloudR2AccessKeyId.trim() &&
-              settings.cloudR2SecretAccessKey.trim()
-              ? JSON.stringify({
-                  endpoint: settings.cloudR2Endpoint.trim(),
-                  bucket: settings.cloudR2Bucket.trim(),
-                  access_key_id: settings.cloudR2AccessKeyId.trim(),
-                  secret_access_key: settings.cloudR2SecretAccessKey.trim(),
-                })
-              : ''
-            : settings.cloudApiToken.trim();
+        const token = await freshCloudApiAccessToken(settings);
         if (!token) {
           window.dispatchEvent(new CustomEvent('solomd:open-settings', { detail: { section: 'sync' } }));
           toasts.info(
