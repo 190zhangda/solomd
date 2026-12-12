@@ -21,15 +21,18 @@ import {
   WidgetType,
 } from '@codemirror/view';
 import { frozenDuringComposition } from './cm-ime-guard';
+import { startCompletion } from '@codemirror/autocomplete';
 import type { DecorationSet } from '@codemirror/view';
 import type {
   CompletionContext,
   CompletionResult,
   Completion,
 } from '@codemirror/autocomplete';
+import { Prec } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { useWorkspaceIndexStore } from '../stores/workspaceIndex';
 import { isAbsoluteLocalPath, parseWikilinkTarget } from './obsidian-wikilinks';
+import { extractMarkdownHeadings, wikilinkSuggestions, type WikilinkSuggestion } from './wikilink-suggest';
 
 const WIKILINK_RE = /\[\[([^\[\]\n]+?)\]\]/g;
 
@@ -86,8 +89,16 @@ function isResolved(target: string, heading?: string): boolean {
 }
 
 class WikilinkWidget extends WidgetType {
-  constructor(readonly inner: string, readonly resolved: boolean, readonly display: string) {
+  // Plain fields rather than constructor parameter properties: cm-wikilink.test.ts
+  // loads this module with Node's type stripping, which rejects those.
+  readonly inner: string;
+  readonly resolved: boolean;
+  readonly display: string;
+  constructor(inner: string, resolved: boolean, display: string) {
     super();
+    this.inner = inner;
+    this.resolved = resolved;
+    this.display = display;
   }
   toDOM(): HTMLElement {
     const span = document.createElement('span');
@@ -205,6 +216,11 @@ const wikilinkTheme = EditorView.theme({
 
 // ---- Autocomplete ---------------------------------------------------------
 
+/**
+ * `[[` completions: notes for `[[query`, headings for `[[Note#frag`, and the
+ * edited note's own outline for `[[#Heading`. The rows come from
+ * `wikilink-suggest.ts`, which the plain textarea editor shares.
+ */
 function wikilinkComplete(context: CompletionContext): CompletionResult | null {
   // #108: never run completion while an IME composition is active. With
   // autocompletion's activateOnTyping, every pinyin keystroke would start a
@@ -216,115 +232,138 @@ function wikilinkComplete(context: CompletionContext): CompletionResult | null {
   const match = context.matchBefore(/\[\[([^\[\]\n]*)$/);
   if (!match) return null;
   const query = match.text.slice(2);
-  // `[[Note#` / `[[Note#frag` — offer headings of the matching note(s).
-  // Obsidian behaviour: typing the `#` swaps the file list for a heading list.
-  const hashIdx = query.indexOf('#');
-  if (hashIdx >= 0) {
-    const targetQuery = query.slice(0, hashIdx).trim().toLowerCase();
-    const frag = query.slice(hashIdx + 1).trim().toLowerCase();
-    let options: Completion[] = [];
-    try {
-      const idx = useWorkspaceIndexStore();
-      let entries = idx.entries;
-      if (targetQuery) {
-        entries = entries.filter((e) => {
-          const stem = e.stem.toLowerCase();
-          const title = (e.title || '').toLowerCase();
-          const path = e.path.replace(/\\/g, '/').toLowerCase();
-          return (
-            stem === targetQuery ||
-            stem.startsWith(targetQuery) ||
-            stem.includes(targetQuery) ||
-            title === targetQuery ||
-            title.startsWith(targetQuery) ||
-            title.includes(targetQuery) ||
-            path.includes(targetQuery)
-          );
-        });
-      }
-      // The Rust indexer pre-extracts every note's headings into the entry.
-      for (const e of entries.slice(0, 8)) {
-        const headings = e.headings || [];
-        for (const h of headings) {
-          const hl = h.toLowerCase();
-          if (frag && !hl.includes(frag) && !hl.startsWith(frag)) continue;
-          options.push({
-            label: `#${h}`,
-            detail: targetQuery ? e.stem : undefined,
-            type: 'heading',
-            boost: 70,
-            apply: (view: EditorView, _completion: Completion, from: number, to: number) => {
-              // `from` sits right after the `#` (match.from+2+hashIdx+1), so
-              // re-insert the full `#Heading]]` fragment here.
-              const insertText = `#${h}]]`;
-              view.dispatch({
-                changes: { from, to, insert: insertText },
-                selection: { anchor: from + insertText.length },
-              });
-            },
-          });
-        }
-      }
-    } catch {
-      return null;
-    }
-    if (options.length === 0) return null;
-    return {
-      from: match.from + 2 + hashIdx + 1,
-      options: options.slice(0, 30),
-      validFor: /^[^\[\]\n]*$/,
-    };
-  }
   if (!context.explicit && query.length === 0) {
     // Don't autoshow on empty `[[`; user can press Ctrl+Space if they want to.
     return null;
   }
-  let entries: { stem: string; name: string; title: string | null }[] = [];
+  let suggestions: WikilinkSuggestion[] = [];
   try {
-    const idx = useWorkspaceIndexStore();
-    entries = idx.entries.map((e) => ({
-      stem: e.stem,
-      name: e.name,
-      title: e.title || null,
-    }));
+    suggestions = wikilinkSuggestions(useWorkspaceIndexStore().entries, query, {
+      // `[[#` addresses the note being edited, whose latest outline is only in the doc.
+      currentHeadings: query.startsWith('#') ? extractMarkdownHeadings(context.state.doc.toString()) : undefined,
+    });
   } catch {
     return null;
   }
-  const q = query.toLowerCase();
-  const ranked = entries
-    .map((e) => {
-      const stemLc = e.stem.toLowerCase();
-      const titleLc = (e.title || '').toLowerCase();
-      let score = 0;
-      if (stemLc === q) score = 100;
-      else if (stemLc.startsWith(q)) score = 90;
-      else if (titleLc === q) score = 80;
-      else if (titleLc.startsWith(q)) score = 70;
-      else if (stemLc.includes(q)) score = 50;
-      else if (titleLc.includes(q)) score = 40;
-      return { e, score };
-    })
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || a.e.stem.localeCompare(b.e.stem))
-    .slice(0, 30);
-
-  const options: Completion[] = ranked.map(({ e }) => ({
-    label: e.stem,
-    detail: e.title && e.title !== e.stem ? e.title : undefined,
+  if (suggestions.length === 0) return null;
+  const options: Completion[] = suggestions.map((s) => ({
+    label: s.label,
+    detail: s.detail,
+    type: s.kind === 'heading' ? 'heading' : undefined,
     apply: (view: EditorView, _completion: Completion, from: number, to: number) => {
-      // Insert `stem]]` and place cursor *after* the closing brackets.
-      const insertText = `${e.stem}]]`;
+      // `from` sits right after the `[[`; replace what was typed with the closed link.
       view.dispatch({
-        changes: { from, to, insert: insertText },
-        selection: { anchor: from + insertText.length },
+        changes: { from, to, insert: s.insert },
+        selection: { anchor: from + s.insert.length },
       });
     },
   }));
   return {
     from: match.from + 2, // after the `[[`
     options,
-    validFor: /^[^\[\]\n]*$/,
+    // The rows are ranked for the whole `note#frag` query, which a fuzzy match
+    // on the labels cannot see; so this source is asked again on every keystroke.
+    filter: false,
   };
+}
+
+/** An unclosed `[[…` ending at the cursor. */
+const OPEN_WIKILINK_RE = /\[\[[^\[\]\n]*$/;
+/** More characters than this at once is a paste or an accepted row, not typing `[[`. */
+const MAX_TYPED_INSERT = 40;
+
+/**
+ * Opens the `[[` picker as the user types. `autocompletion` runs with
+ * `activateOnTyping: false` (see #108 above), so nothing would otherwise start
+ * a query for `[[note` — this starts one for exactly that prefix, and only
+ * when no IME composition is in progress.
+ */
+export function wikilinkTriggerExtension(): Extension {
+  /** Position of the `[[` the cursor is inside, or -1. */
+  function openWikilinkAnchor(view: EditorView): number {
+    const pos = view.state.selection.main.head;
+    const line = view.state.doc.lineAt(pos);
+    const match = OPEN_WIKILINK_RE.exec(line.text.slice(0, pos - line.from));
+    return match ? line.from + match.index : -1;
+  }
+
+  const hashCount = (view: EditorView, anchor: number) => {
+    const pos = view.state.selection.main.head;
+    return (view.state.sliceDoc(anchor, pos).match(/#/g) || []).length;
+  };
+
+  /** The `[[` the user dismissed with Escape, and how many `#` it held then:
+   *  typing on does not reopen it, typing a `#` (the heading list) does. */
+  let dismissedAnchor = -1;
+  let dismissedHashes = 0;
+  let wasComposing = false;
+  let settleTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function tryOpen(view: EditorView) {
+    const anchor = openWikilinkAnchor(view);
+    if (anchor < 0) {
+      dismissedAnchor = -1;
+      return;
+    }
+    if (view.composing) return;
+    if (anchor === dismissedAnchor && hashCount(view, anchor) <= dismissedHashes) return;
+    startCompletion(view);
+  }
+
+  /** `view.composing` can still be set right at compositionend; poll briefly. */
+  function whenCompositionSettled(view: EditorView) {
+    if (settleTimer) clearTimeout(settleTimer);
+    const tick = (attempts: number) => {
+      settleTimer = null;
+      if (!view.composing) {
+        tryOpen(view);
+      } else if (attempts > 0) {
+        settleTimer = setTimeout(() => tick(attempts - 1), 25);
+      }
+    };
+    settleTimer = setTimeout(() => tick(10), 25);
+  }
+
+  return [
+    EditorView.updateListener.of((update) => {
+      const view = update.view;
+      const composing = view.composing;
+      const justEnded = wasComposing && !composing;
+      wasComposing = composing;
+      if (justEnded) whenCompositionSettled(view);
+      if (!update.docChanged) return;
+      let typed = false;
+      for (const tr of update.transactions) {
+        let pasted = false;
+        tr.changes.iterChanges((_fromA, _toA, _fromB, _toB, inserted) => {
+          if (inserted.length > MAX_TYPED_INSERT) pasted = true;
+        });
+        if (pasted) return;
+        if (tr.isUserEvent('input') || tr.isUserEvent('delete')) typed = true;
+      }
+      if (!typed) return;
+      // Let the decorators and the completion plugin see the new state first.
+      requestAnimationFrame(() => {
+        if (view.dom.isConnected) tryOpen(view);
+      });
+    }),
+    // Ahead of the completion keymap, so Escape is seen before it closes the list.
+    Prec.highest(
+      EditorView.domEventHandlers({
+        keydown(event, view) {
+          if (event.key === 'Escape') {
+            dismissedAnchor = openWikilinkAnchor(view);
+            dismissedHashes = dismissedAnchor < 0 ? 0 : hashCount(view, dismissedAnchor);
+          }
+          return false;
+        },
+        compositionend(_event, view) {
+          whenCompositionSettled(view);
+          return false;
+        },
+      }),
+    ),
+  ];
 }
 
 /** Decoration + click + theme only (no autocompletion). The matching

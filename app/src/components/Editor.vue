@@ -117,7 +117,8 @@ import {
 } from '../lib/md-image-url';
 import { resolveUploader, uploadImage, type ImageUploadSettings } from '../lib/image-upload';
 import { focusModeExtension, typewriterModeExtension } from '../lib/cm-focus-mode';
-import { wikilinkExtension, wikilinkComplete } from '../lib/cm-wikilink';
+import { wikilinkExtension, wikilinkComplete, wikilinkTriggerExtension } from '../lib/cm-wikilink';
+import { extractMarkdownHeadings, wikilinkSuggestions } from '../lib/wikilink-suggest';
 import { tagAutocompleteExtension, tagComplete } from '../lib/cm-tag-autocomplete';
 import { citationsExtension, citationCompleteSource } from '../lib/cm-citations';
 import { autocompletion } from '@codemirror/autocomplete';
@@ -2967,10 +2968,6 @@ function closePlainAutocomplete() {
   acUserNavigated = false;
 }
 
-function baseNoteName(path: string): string {
-  return (path.split(/[\\/]/).pop() || path).replace(/\.md$/i, '');
-}
-
 function buildAcItems(kind: AcKind, query: string): AcItem[] {
   const q = query.toLowerCase();
   if (kind === 'slash') {
@@ -2980,11 +2977,16 @@ function buildAcItems(kind: AcKind, query: string): AcItem[] {
     });
   }
   if (kind === 'wikilink') {
-    return (workspaceIndex.entries || [])
-      .map((e) => e.title || baseNoteName(e.path))
-      .filter((n) => n && n.toLowerCase().includes(q))
-      .slice(0, 8)
-      .map((n) => ({ label: n, hint: 'wiki', insert: `[[${n}]]`, cursorOffset: n.length + 4 }));
+    // Notes, then the `#heading` rows of the chosen note — the same list the
+    // CodeMirror source shows. The trigger starts at the first `[`, so the
+    // whole link is inserted.
+    const currentHeadings = query.startsWith('#') ? extractMarkdownHeadings(props.tab.content) : undefined;
+    return wikilinkSuggestions(workspaceIndex.entries || [], query, { currentHeadings }).map((s) => ({
+      label: s.label,
+      hint: s.detail,
+      insert: `[[${s.insert}`,
+      cursorOffset: 2 + s.insert.length,
+    }));
   }
   if (kind === 'tag') {
     return (workspaceIndex.tags || [])
@@ -4234,6 +4236,9 @@ function handlePlainBlockCompositionEnd(index: number, event: CompositionEvent) 
   const el = event.target as HTMLTextAreaElement;
   autoSizePlainBlock(el);
   updatePlainBlock(index, el.value, el.selectionStart ?? el.value.length);
+  // Committed text was skipped while composing; a `[[query` it finished
+  // still deserves its list.
+  maybeOpenPlainAutocomplete(el);
 }
 
 function handlePlainEditorCompositionEnd(event: CompositionEvent) {
@@ -5512,6 +5517,8 @@ function buildExtensions() {
           citationsExtension(() => cachedCitations),
           // #297 — opens itself on the third backtick of a fence opener.
           fenceLanguageExtension(() => settings.fenceLanguageSuggestions),
+          // Opens the `[[` picker on typing, so `activateOnTyping` can stay off.
+          wikilinkTriggerExtension(),
           // Single autocompletion config combining all 4 markdown sources
           // (wikilinks `[[`, tags `#`, citations `@`, fence languages ```).
           // CM6 disallows multiple `autocompletion({ override })` extensions.
