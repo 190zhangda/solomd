@@ -4,27 +4,41 @@ import { invoke } from '@tauri-apps/api/core';
 import { useWorkspaceStore } from '../stores/workspace';
 import { useWorkspaceIndexStore } from '../stores/workspaceIndex';
 import { useSettingsStore } from '../stores/settings';
-import { useFiles } from '../composables/useFiles';
+import { useTabsStore } from '../stores/tabs';
 import { renderMarkdown } from '../lib/markdown';
 import { isMobile } from '../lib/platform';
+import { extractEmbeddedMarkdown, stripYamlFrontmatter } from '../lib/note-embed';
+import { isAbsoluteLocalPath, parseWikilinkTarget } from '../lib/obsidian-wikilinks';
+import { samePath } from '../lib/path-key';
+
+interface LinkTarget {
+  /** Spelled as in the link; empty for a same-file `[[#heading]]`. */
+  target: string;
+  heading?: string;
+}
 
 interface PreviewEntry {
   path: string;
   title: string;
   relPath: string;
+  /** The `#heading` / `#^block` the link points at; absent for a whole-note link. */
+  heading?: string;
+  target: string;
   html: string;
   fetchedAt: number;
 }
 
 const CACHE_TTL_MS = 15_000;
 const MAX_CACHE = 40;
+/** A hover card is a glimpse; a long section is cut rather than scrolled forever. */
+const MAX_PREVIEW_LINES = 64;
 const HOVER_DELAY_MS = 280;
 const HIDE_DELAY_MS = 180;
 
 const workspace = useWorkspaceStore();
 const workspaceIndex = useWorkspaceIndexStore();
 const settings = useSettingsStore();
-const files = useFiles();
+const tabs = useTabsStore();
 
 const visible = ref(false);
 const loading = ref(false);
@@ -49,10 +63,50 @@ function clearTimers() {
   }
 }
 
-function parseWikiTarget(raw: string): string {
-  const withoutAlias = raw.split('|')[0] ?? '';
-  const withoutHeading = withoutAlias.split('#')[0] ?? '';
-  return withoutHeading.trim();
+/**
+ * What a rendered link points at. Preview links carry the target and heading
+ * as attributes; the editors' `data-wikilink` holds the raw inner text
+ * (`target#heading` from the CodeMirror widget, whatever was typed in the
+ * plain editor).
+ */
+function linkTarget(el: HTMLElement): LinkTarget {
+  const heading = el.getAttribute('data-wikilink-heading') || undefined;
+  const dataTarget = el.getAttribute('data-wikilink-target');
+  if (dataTarget !== null) return { target: dataTarget, heading };
+  const parsed = parseWikilinkTarget(el.getAttribute('data-wikilink') || '');
+  return { target: parsed.target, heading: heading || parsed.heading };
+}
+
+/** Absolute path of the note a link points at; the current note for `[[#heading]]`. */
+async function resolveNote(target: string): Promise<string | null> {
+  if (!target) return tabs.activeTab?.filePath || null;
+  if (isAbsoluteLocalPath(target)) return target;
+  return (await workspaceIndex.resolve(target)) || null;
+}
+
+/** The note's text, from an open tab so unsaved edits are what gets previewed. */
+async function readNote(path: string): Promise<string> {
+  const open = tabs.tabs.find((t) => samePath(t.filePath, path));
+  if (open?.content) return open.content;
+  const res = await invoke<{ content: string }>('read_file', { path });
+  return res?.content || '';
+}
+
+/**
+ * Only the linked part of the note: the section under `#heading`, the block
+ * behind `#^blockid`, or — for a plain `[[note]]` — the whole note. A heading
+ * that is not in the note falls back to the whole note, like the embed does.
+ */
+function buildPreviewHtml(body: string, heading?: string): string {
+  const section =
+    (heading &&
+      extractEmbeddedMarkdown(
+        body,
+        heading.startsWith('^') ? { blockId: heading.slice(1) } : { heading },
+      )) ||
+    stripYamlFrontmatter(body);
+  const lines = section.replace(/\r\n?/g, '\n').split('\n').slice(0, MAX_PREVIEW_LINES).join('\n');
+  return renderMarkdown(lines.trim() || '*Empty note*', { hideFrontMatter: true });
 }
 
 function relativeLabel(absPath: string): string {
@@ -80,20 +134,18 @@ function computePosition(anchor: HTMLElement) {
   pos.value = { left: Math.round(left), top: Math.round(Math.max(12, top)) };
 }
 
-async function loadPreview(rawTarget: string, anchor: HTMLElement) {
+async function loadPreview(link: LinkTarget, anchor: HTMLElement) {
   const seq = ++reqSeq;
-  const target = parseWikiTarget(rawTarget);
-  if (!target) return;
-
-  const resolved = await workspaceIndex.resolve(target);
-  if (seq !== reqSeq || !resolved) {
+  const path = await resolveNote(link.target);
+  if (seq !== reqSeq || !path) {
     if (seq === reqSeq) visible.value = false;
     return;
   }
 
   computePosition(anchor);
 
-  const cached = cache.get(resolved);
+  const cacheKey = `${path}::${link.heading ?? ''}`;
+  const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     entry.value = cached;
     loading.value = false;
@@ -104,24 +156,23 @@ async function loadPreview(rawTarget: string, anchor: HTMLElement) {
   loading.value = true;
   visible.value = true;
   try {
-    const res = await invoke<{ content: string }>('read_file', { path: resolved });
+    const raw = await readNote(path);
     if (seq !== reqSeq) return;
-    const raw = (res?.content || '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
-    const excerpt = raw.split(/\r?\n/).slice(0, 32).join('\n');
-    const html = renderMarkdown(excerpt || '*Empty note*');
-    const title = resolved.split(/[\\/]/).pop()?.replace(/\.md$/i, '') || target;
+    const title = path.split(/[\\/]/).pop()?.replace(/\.md$/i, '') || link.target;
     const built: PreviewEntry = {
-      path: resolved,
+      path,
       title,
-      relPath: relativeLabel(resolved),
-      html,
+      relPath: relativeLabel(path),
+      heading: link.heading,
+      target: link.target,
+      html: buildPreviewHtml(raw, link.heading),
       fetchedAt: Date.now(),
     };
     if (cache.size >= MAX_CACHE) {
       const oldest = cache.keys().next().value;
       if (oldest) cache.delete(oldest);
     }
-    cache.set(resolved, built);
+    cache.set(cacheKey, built);
     entry.value = built;
   } catch {
     if (seq === reqSeq) visible.value = false;
@@ -150,6 +201,8 @@ function onMouseOver(ev: MouseEvent) {
     '.cm-wikilink, .md-wikilink',
   ) as HTMLElement | null;
   if (!el) return;
+  const link = linkTarget(el);
+  if (!link.target && !link.heading) return;
   if (el === activeTargetEl && visible.value) {
     if (hideTimer) {
       clearTimeout(hideTimer);
@@ -157,11 +210,6 @@ function onMouseOver(ev: MouseEvent) {
     }
     return;
   }
-  const raw =
-    el.getAttribute('data-wikilink-target') ||
-    el.getAttribute('data-wikilink') ||
-    '';
-  if (!raw) return;
   activeTargetEl = el;
   if (hideTimer) {
     clearTimeout(hideTimer);
@@ -169,7 +217,7 @@ function onMouseOver(ev: MouseEvent) {
   }
   if (showTimer) clearTimeout(showTimer);
   showTimer = setTimeout(() => {
-    void loadPreview(raw, el);
+    void loadPreview(link, el);
   }, HOVER_DELAY_MS);
 }
 
@@ -202,12 +250,18 @@ function onKeyDown(ev: KeyboardEvent) {
   }
 }
 
-async function openPreviewNote() {
-  const target = entry.value?.path;
-  if (!target) return;
+function openPreviewNote() {
+  const current = entry.value;
+  if (!current) return;
   visible.value = false;
   activeTargetEl = null;
-  await files.openPath(target);
+  // The event a click on the link itself dispatches, so the linked heading is
+  // scrolled to instead of dropping the reader at the top of the note.
+  window.dispatchEvent(
+    new CustomEvent('solomd:wiki-open', {
+      detail: { target: current.target, heading: current.heading },
+    }),
+  );
 }
 
 onMounted(() => {
@@ -235,7 +289,10 @@ onBeforeUnmount(() => {
     >
       <div class="wikilink-hover-card__header">
         <div class="wikilink-hover-card__titles">
-          <div class="wikilink-hover-card__title">{{ entry?.title || '…' }}</div>
+          <div class="wikilink-hover-card__title">
+            <span>{{ entry?.title || '…' }}</span>
+            <span v-if="entry?.heading" class="wikilink-hover-card__heading"> › {{ entry.heading }}</span>
+          </div>
           <div v-if="entry?.relPath" class="wikilink-hover-card__path">{{ entry.relPath }}</div>
         </div>
         <button
@@ -295,6 +352,10 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.wikilink-hover-card__heading {
+  font-weight: 500;
+  color: var(--accent-text, var(--accent));
 }
 .wikilink-hover-card__path {
   font-size: 11px;
