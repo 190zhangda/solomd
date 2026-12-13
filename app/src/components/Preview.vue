@@ -254,6 +254,7 @@ async function processNoteEmbeds() {
       currentContent: props.source,
       entries,
       visited,
+      omitHeading: settings.previewHideHeadingSection,
     });
     if (seq !== noteEmbedRenderSeq || !host.value || !node.isConnected) return;
 

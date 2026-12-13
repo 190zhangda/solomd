@@ -89,6 +89,22 @@ describe('#837 Obsidian note & block embed parsing and extraction', () => {
     assert.match(sec, /### 子节/);
     assert.doesNotMatch(sec, /下一章/);
     assert.doesNotMatch(sec, /不应包含/);
+
+    // omitHeading drops the heading line itself — for previews where the link
+    // text already names the section. Sub-heading lines stay.
+    const body = extractHeadingSection(md, '核心设计', { omitHeading: true });
+    assert.ok(body);
+    assert.doesNotMatch(body, /## 核心设计/);
+    assert.match(body, /第一段/);
+    assert.match(body, /### 子节/);
+    assert.match(body, /子节内容/);
+    assert.doesNotMatch(body, /下一章/);
+
+    // extractEmbeddedMarkdown threads the option through.
+    const viaEmbed = extractEmbeddedMarkdown(md, { heading: '核心设计', omitHeading: true });
+    assert.ok(viaEmbed);
+    assert.doesNotMatch(viaEmbed, /## 核心设计/);
+    assert.match(viaEmbed, /第一段/);
   });
 
   it('extracts paragraph, list item, heading, and standalone ^blockid blocks without leaking the ^id suffix', () => {

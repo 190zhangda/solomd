@@ -577,6 +577,10 @@ interface Settings {
   exportMediaAlign: 'left' | 'center' | 'right';
   // #684 — Alignment of images, diagrams, and display math in Live Edit, Preview, and Reading views.
   editorMediaAlign: 'left' | 'center' | 'right';
+  // `[[note#Heading]]` previews and embeds: show only the section under the
+  // heading, without repeating the heading line itself (the link text already
+  // says where you are). Default off — Obsidian shows the heading.
+  previewHideHeadingSection: boolean;
   // #691 — Automatically apply 2-CJK-char first-line paragraph indent on DOCX export.
   docxFirstLineIndent: boolean;
   // #606 — Format used when saving pasted clipboard images into the vault (`png` | `webp` | `jpg`).
@@ -1144,6 +1148,7 @@ function defaults(): Settings {
     exportIncludeTocPage: true,
     exportMediaAlign: 'center' as 'left' | 'center' | 'right',
     editorMediaAlign: 'left' as 'left' | 'center' | 'right',
+    previewHideHeadingSection: false,
     docxFirstLineIndent: false,
     pastedImageFormat: 'png',
     listMultiLinePasteMode: 'softBreak',

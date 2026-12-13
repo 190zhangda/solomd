@@ -1706,6 +1706,24 @@ function onSelectPdfFont(v: string) {
           </p>
         </section>
 
+        <section data-cat="basics" data-basics="preview">
+          <label>
+            <input
+              type="checkbox"
+              :checked="settings.previewHideHeadingSection"
+              @change="settings.previewHideHeadingSection = ($event.target as HTMLInputElement).checked; settings.persist()"
+            />
+            {{ settings.language === 'zh' ? '标题链接预览只显示内容（不重复标题行）' : 'Heading-link previews show content only (no heading line)' }}
+          </label>
+          <p class="setting-hint">
+            {{
+              settings.language === 'zh'
+                ? '开启后，[[笔记#标题]] 的悬浮预览和 ![[笔记#标题]] 嵌入只渲染该标题下的正文，不再重复显示标题本身（链接文字已标明出处）。'
+                : 'When on, hover previews and embeds of [[Note#Heading]] render only the body under the heading, without repeating the heading itself (the link text already names it).'
+            }}
+          </p>
+        </section>
+
         <section data-cat="basics" data-basics="typography">
           <label>
             <input

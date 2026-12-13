@@ -96,13 +96,17 @@ async function readNote(path: string): Promise<string> {
  * Only the linked part of the note: the section under `#heading`, the block
  * behind `#^blockid`, or — for a plain `[[note]]` — the whole note. A heading
  * that is not in the note falls back to the whole note, like the embed does.
+ * With `previewHideHeadingSection` the heading line itself is dropped — the
+ * card title above already names it.
  */
 function buildPreviewHtml(body: string, heading?: string): string {
   const section =
     (heading &&
       extractEmbeddedMarkdown(
         body,
-        heading.startsWith('^') ? { blockId: heading.slice(1) } : { heading },
+        heading.startsWith('^')
+          ? { blockId: heading.slice(1) }
+          : { heading, omitHeading: settings.previewHideHeadingSection },
       )) ||
     stripYamlFrontmatter(body);
   const lines = section.replace(/\r\n?/g, '\n').split('\n').slice(0, MAX_PREVIEW_LINES).join('\n');

@@ -102,9 +102,15 @@ function headingSlug(s: string): string {
 
 /**
  * Extract the section beginning at ATX heading `headingQuery` up to (not
- * including) the next heading of equal or higher rank.
+ * including) the next heading of equal or higher rank. With `omitHeading`,
+ * the matched heading line itself is dropped — for previews where the link
+ * text already names the section.
  */
-export function extractHeadingSection(markdown: string, headingQuery: string): string | null {
+export function extractHeadingSection(
+  markdown: string,
+  headingQuery: string,
+  opts: { omitHeading?: boolean } = {},
+): string | null {
   const target = (headingQuery || '').trim();
   if (!target || !markdown) return null;
   const targetLc = target.toLowerCase();
@@ -158,7 +164,8 @@ export function extractHeadingSection(markdown: string, headingQuery: string): s
       break;
     }
   }
-  return lines.slice(matched.lineIdx, endLine).join('\n').trim();
+  const firstLine = opts.omitHeading ? matched.lineIdx + 1 : matched.lineIdx;
+  return lines.slice(firstLine, endLine).join('\n').trim();
 }
 
 /**
@@ -228,13 +235,13 @@ export function extractBlockSlice(markdown: string, rawBlockId: string): string 
 
 export function extractEmbeddedMarkdown(
   markdown: string,
-  opts: { heading?: string; blockId?: string },
+  opts: { heading?: string; blockId?: string; omitHeading?: boolean },
 ): string | null {
   if (opts.blockId) {
     return extractBlockSlice(markdown, opts.blockId);
   }
   if (opts.heading) {
-    return extractHeadingSection(markdown, opts.heading);
+    return extractHeadingSection(markdown, opts.heading, { omitHeading: opts.omitHeading });
   }
   return stripYamlFrontmatter(markdown).trim();
 }
@@ -362,6 +369,7 @@ export async function loadNoteEmbed(
     entries?: readonly EmbedIndexEntry[];
     readFile?: NoteFileReader;
     visited?: ReadonlySet<string>;
+    omitHeading?: boolean;
   } = {},
 ): Promise<ResolvedNoteEmbed> {
   const parsed = parseNoteEmbed(rawInner);
@@ -384,6 +392,7 @@ export async function loadNoteEmbed(
     const extracted = extractEmbeddedMarkdown(source, {
       heading: parsed.heading,
       blockId: parsed.blockId,
+      omitHeading: opts.omitHeading,
     });
     if (extracted === null) {
       return { status: 'section-missing', resolvedPath: opts.currentFilePath ?? null, markdown: '', display: parsed.display };
@@ -418,6 +427,7 @@ export async function loadNoteEmbed(
     const extracted = extractEmbeddedMarkdown(content, {
       heading: parsed.heading,
       blockId: parsed.blockId,
+      omitHeading: opts.omitHeading,
     });
     if (extracted === null) {
       return { status: 'section-missing', resolvedPath: candidate, markdown: '', display: parsed.display };
