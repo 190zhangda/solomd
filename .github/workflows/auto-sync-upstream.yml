@@ -1,0 +1,114 @@
+name: Auto Sync Upstream
+
+# Keeps this fork's main = upstream main + our custom commits, using a real
+# merge (NOT the "Sync fork" button's hard reset, which would discard the
+# fork's own commits). On a clean merge it pushes and immediately triggers
+# the fork-build workflow so new exe/apk artifacts appear without manual
+# steps. On conflict it fails loudly and opens/reuses an issue so a human
+# resolves it — custom work is never silently overwritten.
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'   # every 6 hours at :23
+  workflow_dispatch: {}       # manual "Run workflow" button
+
+permissions:
+  contents: write             # push the merge commit to main
+  actions: write              # trigger fork-build
+  issues: write               # open/update the conflict notice issue
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # full history: merge needs both sides
+
+      - name: Configure git identity
+        run: |
+          git config user.name "190zhangda"
+          git config user.email "190zhangda@users.noreply.github.com"
+
+      - name: Add upstream remote and fetch
+        run: |
+          git remote add upstream https://github.com/zhitongblog/solomd.git
+          git fetch upstream main --no-tags
+
+      - name: Short-circuit when upstream has nothing new
+        id: check
+        run: |
+          BEHIND="$(git rev-list --count main..upstream/main)"
+          echo "upstream commits ahead of fork main: $BEHIND"
+          if [ "$BEHIND" = "0" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream/main into main
+        id: merge
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          if git merge --no-ff upstream/main -m "merge: upstream main into fork (auto-sync)"; then
+            echo "merged=clean" >> "$GITHUB_OUTPUT"
+          else
+            echo "merged=conflict" >> "$GITHUB_OUTPUT"
+            # Abort so the workspace stays clean; conflict info goes to the issue step.
+            git merge --abort || true
+            exit 0
+          fi
+
+      - name: Run unit tests on the merge result
+        if: steps.merge.outputs.merged == 'clean'
+        run: |
+          cd app
+          npm install -g pnpm@10
+          pnpm install --frozen-lockfile
+          # Run the test suite the same way scripts/run-tests.sh does
+          find src -name '*.test.ts' -print0 | sort -z | xargs -0 node --test --experimental-strip-types --import ./scripts/test-register.mjs
+
+      - name: Push merge
+        if: steps.merge.outputs.merged == 'clean'
+        run: git push origin main
+
+      - name: Trigger fork-build workflow
+        if: steps.merge.outputs.merged == 'clean'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api \
+            --method POST \
+            -f ref=main \
+            /repos/${{ github.repository }}/actions/workflows/fork-build.yml/dispatches
+
+      - name: On conflict — open/reuse an issue for manual resolution
+        if: steps.merge.outputs.merged == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="Auto-sync conflict: manual merge needed"
+          BODY=$(cat <<'EOF'
+          The scheduled upstream sync found **merge conflicts** between `zhitongblog/solomd:main` and this fork's custom commits. Nothing was pushed — your custom work is untouched.
+
+          Resolve locally:
+          ```
+          git remote add upstream https://github.com/zhitongblog/solomd.git
+          git fetch upstream main
+          git checkout main
+          git merge upstream/main
+          # resolve the conflicted files, keep both features, run tests
+          git push origin main
+          ```
+
+          A likely conflict surface is every file this fork modified that upstream also changed (`app/src/components/Editor.vue`, `app/src/components/Preview.vue`, `app/src/lib/markdown.ts`, `app/src/stores/settings.ts`, i18n `*.ts`, …). Keep both sides' features when resolving.
+          EOF
+          )
+          EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number' || true)
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "Conflicts still present as of $(date -u +%F). Manual merge required."
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi

@@ -113,6 +113,7 @@ pub mod cookbook;
 #[cfg(debug_assertions)]
 pub mod dev_bridge;
 pub mod portable;
+pub mod html_preview;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -153,6 +154,11 @@ pub fn run() {
     let builder = builder.manage(watcher::WatcherState::new());
     #[cfg(not(target_os = "android"))]
     let builder = builder.manage(recipe_runner::RecipesState::new());
+    // #859 — Isolated origin for HTML previews: serves only in-memory content
+    // registered via `html_preview_register`, with its own CSP.
+    let builder = builder.register_uri_scheme_protocol("solomd-html", |_app, request| {
+        html_preview::respond(request.uri().path())
+    });
     let app = builder
         .setup(|app| {
             #[cfg(debug_assertions)]
@@ -451,6 +457,8 @@ pub fn run() {
             webdav_sync::cloud_api_pull_workspace,
             webdav_sync::sync_check_remote_updates_for_path,
             webdav_sync::sync_get_workspace_shard_info,
+            webdav_sync::sync_mark_pending_push,
+            webdav_sync::sync_has_pending_push,
             commands::scan_unused_assets,
             commands::cleanup_unused_assets,
             commands::run_code_block,
@@ -525,6 +533,8 @@ pub fn run() {
             commands::convert_image_format,
             commands::read_snippets_file,
             commands::write_snippets_file,
+            html_preview::html_preview_register,
+            html_preview::html_preview_release,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -60,12 +60,14 @@
         v-for="item in filteredSnippets"
         :key="item.id"
         class="snippets-panel__item"
+        :class="{ 'is-pinned': item.pinned }"
         :title="t('snippets.dblClickHint')"
         @dblclick="insertSnippet(item)"
         @contextmenu.prevent.stop="openCtx($event, item)"
       >
         <div class="snippets-panel__item-head">
           <span class="snippets-panel__item-name">{{ item.name }}</span>
+          <span v-if="item.pinned" class="snippets-panel__item-pin">{{ t('snippets.pinned') }}</span>
           <span v-if="item.category" class="snippets-panel__item-cat">{{ item.category }}</span>
         </div>
         <pre class="snippets-panel__item-preview">{{ previewText(item.content) }}</pre>
@@ -76,27 +78,44 @@
       </div>
     </div>
 
-    <!-- Right-click context menu (#726, #738 viewport-clamped) -->
+    <!-- Right-click context menu (#726, #738 viewport-clamped, #874 access keys & pin grouping) -->
     <Teleport to="body">
       <div
         v-if="ctxMenu"
         ref="ctxMenuEl"
         class="snippets-panel__ctx"
+        role="menu"
         :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
         @click.stop
       >
         <template v-if="ctxMenu.item">
-          <button @click="insertSnippet(ctxMenu.item); ctxMenu = null">{{ t('snippets.insert') }}</button>
-          <button @click="openEdit(ctxMenu.item); ctxMenu = null">{{ t('snippets.edit') }}</button>
-          <button @click="duplicateSnippet(ctxMenu.item); ctxMenu = null">{{ t('snippets.duplicate') }}</button>
-          <button class="danger" @click="removeSnippet(ctxMenu.item); ctxMenu = null">{{ t('snippets.delete') }}</button>
+          <button data-accesskey="I" @click="insertSnippet(ctxMenu.item); ctxMenu = null">
+            <span>{{ t('snippets.insert') }}<span v-if="!isMobile()" class="ctx-acc">(<u>I</u>)</span></span>
+          </button>
+          <button data-accesskey="E" @click="openEdit(ctxMenu.item); ctxMenu = null">
+            <span>{{ t('snippets.edit') }}<span v-if="!isMobile()" class="ctx-acc">(<u>E</u>)</span></span>
+          </button>
+          <button data-accesskey="C" @click="duplicateSnippet(ctxMenu.item); ctxMenu = null">
+            <span>{{ t('snippets.duplicate') }}<span v-if="!isMobile()" class="ctx-acc">(<u>C</u>)</span></span>
+          </button>
+          <button class="danger" data-accesskey="D" @click="removeSnippet(ctxMenu.item); ctxMenu = null">
+            <span>{{ t('snippets.delete') }}<span v-if="!isMobile()" class="ctx-acc">(<u>D</u>)</span></span>
+          </button>
           <div class="snippets-panel__ctx-sep" />
         </template>
-        <button @click="openCreate(); ctxMenu = null">+ {{ t('snippets.add') }}</button>
+        <button data-accesskey="A" @click="openCreate(); ctxMenu = null">
+          <span>+ {{ t('snippets.add') }}<span v-if="!isMobile()" class="ctx-acc">(<u>A</u>)</span></span>
+        </button>
         <div class="snippets-panel__ctx-sep" />
         <button @click="importSnippetsJson(); ctxMenu = null">{{ t('snippets.importJson') }}</button>
         <button @click="exportSnippetsJson(); ctxMenu = null">{{ t('snippets.exportJson') }}</button>
         <button v-if="snippetsFilePath" @click="revealSnippetsConfig(); ctxMenu = null">{{ t('snippets.revealConfigFile') }}</button>
+        <template v-if="ctxMenu.item">
+          <div class="snippets-panel__ctx-sep" />
+          <button data-accesskey="T" @click="togglePin(ctxMenu.item); ctxMenu = null">
+            <span>{{ ctxMenu.item.pinned ? t('snippets.unpin') : t('snippets.pin') }}<span v-if="!isMobile()" class="ctx-acc">(<u>T</u>)</span></span>
+          </button>
+        </template>
       </div>
     </Teleport>
 
@@ -161,6 +180,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { clampContextMenuPosition } from '../lib/context-menu-position';
+import { isMobile } from '../lib/platform';
 import { confirm as tauriConfirm, open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import PanelHeader from './panel/PanelHeader.vue';
@@ -179,11 +199,14 @@ import {
   loadSnippets,
   mergeImportedSnippets,
   parseImportedSnippetsJson,
-  pinSnippetToTop,
+  pinSnippet,
+  promoteSnippetOnUse,
   saveSnippets,
   serializeSnippetsJson,
+  sortSnippets,
   syncSnippetsWithDisk,
   toInsertMarkdownPayload,
+  unpinSnippet,
   type SnippetItem,
 } from '../lib/snippets';
 
@@ -271,8 +294,23 @@ function insertSnippet(item: SnippetItem) {
     }),
   );
 
-  // Auto-pin most recently used snippet to index 0 (#653).
-  snippets.value = pinSnippetToTop(snippets.value, item.id);
+  // #857 — recently used snippets rise inside the unpinned list; pins never move.
+  snippets.value = promoteSnippetOnUse(snippets.value, item.id);
+  saveSnippets(snippets.value);
+}
+
+/** #857 — insert an unpinned snippet at the top of the unpinned block. */
+function insertUnpinned(items: SnippetItem[], item: SnippetItem): SnippetItem[] {
+  const at = items.findIndex((s) => !s.pinned);
+  const next = items.slice();
+  next.splice(at < 0 ? next.length : at, 0, item);
+  return next;
+}
+
+function togglePin(item: SnippetItem) {
+  snippets.value = item.pinned
+    ? unpinSnippet(snippets.value, item.id)
+    : pinSnippet(snippets.value, item.id);
   saveSnippets(snippets.value);
 }
 
@@ -293,13 +331,14 @@ function openEdit(item: SnippetItem) {
 }
 
 function duplicateSnippet(item: SnippetItem) {
+  const { pinned: _pinned, pinnedAt: _pinnedAt, ...rest } = item;
   const copy: SnippetItem = {
-    ...item,
+    ...rest,
     id: `snip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: `${item.name} (Copy)`,
     updatedAt: Date.now(),
   };
-  snippets.value = [copy, ...snippets.value];
+  snippets.value = insertUnpinned(snippets.value, copy);
   saveSnippets(snippets.value);
 }
 
@@ -326,7 +365,7 @@ function saveDraft() {
       content: draftContent.value,
       updatedAt: Date.now(),
     };
-    snippets.value = [created, ...snippets.value];
+    snippets.value = insertUnpinned(snippets.value, created);
   }
   saveSnippets(snippets.value);
   editorOpen.value = false;
@@ -388,7 +427,7 @@ function appendVarToken(token: string) {
 
 function openCtxMenuAt(rawX: number, rawY: number, item: SnippetItem | null) {
   window.dispatchEvent(new CustomEvent('solomd:close-menus', { detail: { except: 'snippets-ctx' } }));
-  const est = clampContextMenuPosition(rawX, rawY, 175, item ? 260 : 120, window.innerWidth, window.innerHeight);
+  const est = clampContextMenuPosition(rawX, rawY, 175, item ? 290 : 120, window.innerWidth, window.innerHeight);
   ctxMenu.value = { x: est.x, y: est.y, item };
   void nextTick(() => {
     const el = ctxMenuEl.value;
@@ -421,6 +460,33 @@ function onGlobalPointerDown(e: MouseEvent) {
 function onGlobalCloseMenus(e: Event) {
   const except = (e as CustomEvent<{ except?: string }>).detail?.except;
   if (except !== 'snippets-ctx') ctxMenu.value = null;
+}
+
+function onCtxMenuKeydown(e: KeyboardEvent) {
+  if (!ctxMenu.value) return;
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    ctxMenu.value = null;
+    return;
+  }
+  let key = '';
+  if (e.key && /^[a-zA-Z]$/.test(e.key)) {
+    key = e.key.toUpperCase();
+  } else if (e.code && /^Key[A-Z]$/.test(e.code)) {
+    key = e.code.slice(3);
+  }
+  if (!key) return;
+  const btn = ctxMenuEl.value?.querySelector<HTMLButtonElement>(
+    `button[data-accesskey="${key}"]:not(:disabled)`,
+  );
+  if (btn) {
+    e.preventDefault();
+    e.stopPropagation();
+    btn.click();
+  }
 }
 
 async function exportSnippetsJson() {
@@ -459,7 +525,7 @@ async function importSnippetsJson() {
       toasts.info(t('snippets.importNoChanges'));
       return;
     }
-    snippets.value = merged.items;
+    snippets.value = sortSnippets(merged.items);
     saveSnippets(snippets.value);
     toasts.success(t('snippets.importSuccess', { added: merged.added, updated: merged.updated }));
   } catch (e) {
@@ -490,6 +556,7 @@ onMounted(() => {
     .catch(() => {});
   window.addEventListener('mousedown', onGlobalPointerDown, true);
   window.addEventListener('contextmenu', onGlobalPointerDown, true);
+  window.addEventListener('keydown', onCtxMenuKeydown, true);
   window.addEventListener('click', closeCtx);
   window.addEventListener('solomd:close-menus', onGlobalCloseMenus);
 });
@@ -497,6 +564,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('mousedown', onGlobalPointerDown, true);
   window.removeEventListener('contextmenu', onGlobalPointerDown, true);
+  window.removeEventListener('keydown', onCtxMenuKeydown, true);
   window.removeEventListener('click', closeCtx);
   window.removeEventListener('solomd:close-menus', onGlobalCloseMenus);
 });
@@ -561,6 +629,18 @@ onBeforeUnmount(() => {
 .snippets-panel__item:hover {
   border-color: var(--accent);
 }
+.snippets-panel__item.is-pinned {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.snippets-panel__item-pin {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  flex-shrink: 0;
+}
 .snippets-panel__item-head {
   display: flex;
   align-items: center;
@@ -624,11 +704,24 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-size: 12px;
 }
-.snippets-panel__ctx button:hover {
-  background: var(--bg-soft);
+.snippets-panel__ctx button:hover,
+.snippets-panel__ctx button:focus-visible {
+  background: var(--bg-hover);
+  color: var(--accent);
+  outline: none;
+}
+.snippets-panel__ctx button.danger:hover {
+  color: var(--danger, #e53935);
 }
 .snippets-panel__ctx button.danger {
   color: var(--danger, #e53935);
+}
+.snippets-panel__ctx .ctx-acc {
+  margin-left: 2px;
+  opacity: 0.85;
+}
+.snippets-panel__ctx .ctx-acc u {
+  text-underline-offset: 2px;
 }
 .snippets-panel__modal-mask {
   position: fixed;
