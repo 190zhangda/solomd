@@ -581,6 +581,11 @@ interface Settings {
   // heading, without repeating the heading line itself (the link text already
   // says where you are). Default off — Obsidian shows the heading.
   previewHideHeadingSection: boolean;
+  // Preview parity: hide the leading YAML frontmatter in Live Edit the same
+  // way the reading preview does (`hideFrontMatter: true`). Caret on the
+  // frontmatter still reveals the raw YAML for editing. Default on — the
+  // reading preview has always hidden it.
+  hideFrontMatterLiveEdit: boolean;
   // #691 — Automatically apply 2-CJK-char first-line paragraph indent on DOCX export.
   docxFirstLineIndent: boolean;
   // #606 — Format used when saving pasted clipboard images into the vault (`png` | `webp` | `jpg`).
@@ -1149,6 +1154,7 @@ function defaults(): Settings {
     exportMediaAlign: 'center' as 'left' | 'center' | 'right',
     editorMediaAlign: 'left' as 'left' | 'center' | 'right',
     previewHideHeadingSection: false,
+    hideFrontMatterLiveEdit: true,
     docxFirstLineIndent: false,
     pastedImageFormat: 'png',
     listMultiLinePasteMode: 'softBreak',

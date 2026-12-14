@@ -5289,6 +5289,10 @@ function richExtensionsFor(tab: Tab) {
           // and fold their source code.
           keepSource: () => !settings.collapseBlockSource,
           pureWysiwyg: () => settings.hideActiveLineMarkers && !settings.alwaysShowMarkers,
+          // Preview parity: Live Edit renders `![[Note#Heading]]` embeds and the
+          // leading YAML frontmatter exactly like the reading preview does.
+          getOmitHeadingInEmbeds: () => settings.previewHideHeadingSection,
+          getHideFrontMatter: () => settings.hideFrontMatterLiveEdit,
           getBoardStrings: () => ({
             loading: t('whiteboard.loading'),
             openFull: t('whiteboard.openFull'),
@@ -7460,9 +7464,15 @@ watch(
 
 // v4.10 #163 — the live-blocks field only rebuilds on doc/selection changes,
 // so nudge it when the PlantUML toggle/server flips (same event the async
-// Mermaid render uses).
+// Mermaid render uses). Preview-parity flags read through the same getters,
+// so flipping them re-runs `buildBlockDecorations` immediately too.
 watch(
-  [() => settings.plantumlEnabled, () => settings.plantumlServer],
+  [
+    () => settings.plantumlEnabled,
+    () => settings.plantumlServer,
+    () => settings.previewHideHeadingSection,
+    () => settings.hideFrontMatterLiveEdit,
+  ],
   () => {
     try {
       window.dispatchEvent(new CustomEvent('solomd:cm-relayout'));

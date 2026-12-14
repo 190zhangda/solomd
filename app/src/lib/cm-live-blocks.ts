@@ -2326,15 +2326,19 @@ class NoteEmbedWidget extends WidgetType {
   private readonly deps = renderDepsVersion();
   private readonly raw: string;
   private readonly filePath?: string;
+  // Preview parity: the reading preview passes `omitHeading` through, so the
+  // embedded section renders without repeating its own heading line.
+  private readonly omitHeading: boolean;
 
-  constructor(raw: string, filePath?: string) {
+  constructor(raw: string, filePath?: string, omitHeading = false) {
     super();
     this.raw = raw.trim();
     this.filePath = filePath;
+    this.omitHeading = omitHeading;
   }
 
   private get cacheKey(): string {
-    return `${this.raw}|${this.filePath ?? ''}|${this.deps}`;
+    return `${this.raw}|${this.filePath ?? ''}|${this.deps}|${this.omitHeading ? 'h' : ''}`;
   }
 
   private get heightKey(): string {
@@ -2350,6 +2354,7 @@ class NoteEmbedWidget extends WidgetType {
     return (
       other.raw === this.raw &&
       other.filePath === this.filePath &&
+      other.omitHeading === this.omitHeading &&
       other.deps === this.deps
     );
   }
@@ -2446,6 +2451,7 @@ class NoteEmbedWidget extends WidgetType {
           currentContent: currentDocContent,
           entries,
           visited,
+          omitHeading: this.omitHeading,
         });
 
         let renderedHtml = '';
@@ -2459,7 +2465,7 @@ class NoteEmbedWidget extends WidgetType {
             maxDepth: 4,
           });
           renderedHtml = rewriteImageUrls(
-            renderMarkdown(expanded),
+            renderMarkdown(expanded, { hideFrontMatter: true }),
             extractImageRoot(expanded),
             loaded.resolvedPath ?? this.filePath,
             { useRemoteCache: true },
@@ -3331,6 +3337,18 @@ interface BlockOptions {
    * Markdown syntax or `</> 源码` buttons.
    */
   pureWysiwyg?: () => boolean;
+  /**
+   * Preview parity: `[[note#heading]]` embeds render only the section body,
+   * without repeating the heading line (same flag the reading preview uses).
+   * Absent → false, matching the reading-view default.
+   */
+  getOmitHeadingInEmbeds?: () => boolean;
+  /**
+   * Preview parity: the leading YAML frontmatter card is hidden entirely in
+   * Live Edit, like the reading preview's `hideFrontMatter: true`. The YAML
+   * stays editable — a caret on any frontmatter line reveals the source.
+   */
+  getHideFrontMatter?: () => boolean;
 }
 
 function buildBlockDecorations(state: EditorState, opts: BlockOptions): DecorationSet {
@@ -3417,6 +3435,10 @@ function buildBlockDecorations(state: EditorState, opts: BlockOptions): Decorati
         // #626 — Leading YAML frontmatter block (`---\n...\n---` on line 1).
         // Replace with a collapsible properties card when the caret is outside;
         // moving the caret into lines 1..fmEnd reveals syntax-highlighted YAML.
+        // Preview parity (hideFrontMatter): when the reading preview hides the
+        // card, Live Edit hides it too — but the caret-on-frontmatter reveal
+        // still works so the YAML stays editable.
+        const hideFrontMatter = opts.getHideFrontMatter?.() === true;
         if (lastLine >= 2 && sourceLines[0].trim() === '---') {
           let fmEndLine = 0;
           const scanLimit = Math.min(lastLine, 200);
@@ -3433,7 +3455,7 @@ function buildBlockDecorations(state: EditorState, opts: BlockOptions): Decorati
               (!pureWysiwyg &&
                 ((cursorLine >= 1 && cursorLine <= fmEndLine) ||
                   (cursorLineEnd >= 1 && cursorLineEnd <= fmEndLine)));
-            if (!cursorInside) {
+            if (!cursorInside && !hideFrontMatter) {
               const blockFrom = doc.line(1).from;
               const blockTo = doc.line(fmEndLine).to;
               const yamlBody = sourceLines.slice(1, fmEndLine - 1).join('\n');
@@ -3498,7 +3520,11 @@ function buildBlockDecorations(state: EditorState, opts: BlockOptions): Decorati
                 line.from,
                 line.to,
                 Decoration.replace({
-                  widget: new NoteEmbedWidget(noteEmbedMatch[1], opts.getFilePath?.()),
+                  widget: new NoteEmbedWidget(
+                    noteEmbedMatch[1],
+                    opts.getFilePath?.(),
+                    opts.getOmitHeadingInEmbeds?.() === true,
+                  ),
                   block: true,
                 }),
               );

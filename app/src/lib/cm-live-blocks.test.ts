@@ -914,3 +914,85 @@ test('#732: linked badge images inside <div align="center"> still render ImageWi
     `expected 3 ImageWidgets inside <div align="center"> when cursor is on line 1, got ${insideHits.length}`,
   );
 });
+
+// --- Preview parity: Live Edit matches the reading preview (#837 / hideFrontMatter) ---
+
+test('preview parity: FrontmatterWidget appears when caret is outside and getHideFrontMatter is off', () => {
+  const doc = ['---', 'title: Note', '---', '', 'body'].join('\n');
+  const hits = widgets(doc, 5).filter((w) => w.widgetName === 'FrontmatterWidget');
+  assert.equal(hits.length, 1, 'default (preview parity off) keeps the collapsible card');
+});
+
+test('preview parity: getHideFrontMatter hides the frontmatter card but caret reveal still works', () => {
+  const doc = ['---', 'title: Note', '---', '', 'body'].join('\n');
+  const anchor = doc.split('\n').slice(0, 4).join('\n').length + 1;
+  const make = (cursorAnchor: number) =>
+    EditorState.create({
+      doc,
+      extensions: [
+        markdown({ base: markdownLanguage, addKeymap: false }),
+        liveBlocksExtension({ getHideFrontMatter: () => true }),
+      ],
+      selection: { anchor: cursorAnchor },
+    });
+  // Caret outside (line 5) → card hidden entirely, like the reading preview.
+  const outside = make(anchor);
+  let outsideHits = 0;
+  for (const set of outside.facet(EditorView.decorations)) {
+    set.between(0, doc.length, (_f, _t, deco) => {
+      const w = (deco.spec as { widget?: { constructor: { name: string } } }).widget;
+      if (w?.constructor.name === 'FrontmatterWidget') outsideHits++;
+    });
+  }
+  assert.equal(outsideHits, 0, 'getHideFrontMatter must suppress the FrontmatterWidget');
+
+  // Caret on a frontmatter line (line 2) → raw YAML revealed for editing.
+  const inside = make(doc.indexOf('title:') + 2);
+  let insideFrontmatter = 0;
+  for (const set of inside.facet(EditorView.decorations)) {
+    set.between(0, doc.length, (f, t, deco) => {
+      const w = (deco.spec as { widget?: { constructor: { name: string } } }).widget;
+      if (w?.constructor.name === 'FrontmatterWidget') {
+        insideFrontmatter++;
+        assert.equal(f, 0);
+        assert.equal(t, doc.indexOf('---', 4) + 3, 'reveal covers lines 1..fmEnd');
+      }
+    });
+  }
+  assert.equal(insideFrontmatter, 0, 'caret inside shows source, so no widget either');
+});
+
+test('preview parity: NoteEmbedWidget carries omitHeading into the widget and cache key', () => {
+  const doc = ['body text', '', '![[Note#Heading]]', ''].join('\n');
+  const anchor = doc.split('\n').slice(0, 1).join('\n').length;
+  const make = (omit: boolean) =>
+    EditorState.create({
+      doc,
+      extensions: [
+        markdown({ base: markdownLanguage, addKeymap: false }),
+        liveBlocksExtension({ getOmitHeadingInEmbeds: () => omit }),
+      ],
+      selection: { anchor },
+    });
+  const find = (s: EditorState) => {
+    let found: any = null;
+    for (const set of s.facet(EditorView.decorations)) {
+      set.between(0, s.doc.length, (_f, _t, deco) => {
+        const w = (deco.spec as { widget?: unknown }).widget;
+        if (w && w.constructor.name === 'NoteEmbedWidget') found = w;
+      });
+    }
+    return found;
+  };
+  const plain = find(make(false)) as any;
+  const omitting = find(make(true)) as any;
+  assert.ok(plain, 'NoteEmbedWidget should be built for ![[Note#Heading]]');
+  assert.ok(omitting, 'NoteEmbedWidget should be built with the flag on');
+  assert.equal(plain.omitHeading, false);
+  assert.equal(omitting.omitHeading, true, 'omitHeading must reach the widget');
+  assert.notEqual(
+    plain.cacheKey,
+    omitting.cacheKey,
+    'flag flips the cache key so widgets remount with the new render',
+  );
+});

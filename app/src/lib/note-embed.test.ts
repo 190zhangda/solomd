@@ -244,7 +244,7 @@ describe('#837 markdown-it rendering and #836/#837 wiring', () => {
     assert.match(liveBlocks, /\\\[toc\\\]/);
     assert.match(liveBlocks, /new TocBlockWidget\(lazyDocOutline\)/);
     assert.match(liveBlocks, /class NoteEmbedWidget extends WidgetType/);
-    assert.match(liveBlocks, /new NoteEmbedWidget\(noteEmbedMatch\[1\]/);
+    assert.match(liveBlocks, /new NoteEmbedWidget\(\s*noteEmbedMatch\[1\]/);
 
     const wikilink = fs.readFileSync(path.join(APP_SRC, 'lib', 'cm-wikilink.ts'), 'utf8');
     assert.match(wikilink, /sliceDoc\(pos - 1, pos\) === '!'/);

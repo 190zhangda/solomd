@@ -1718,8 +1718,26 @@ function onSelectPdfFont(v: string) {
           <p class="setting-hint">
             {{
               settings.language === 'zh'
-                ? '开启后，[[笔记#标题]] 的悬浮预览和 ![[笔记#标题]] 嵌入只渲染该标题下的正文，不再重复显示标题本身（链接文字已标明出处）。'
-                : 'When on, hover previews and embeds of [[Note#Heading]] render only the body under the heading, without repeating the heading itself (the link text already names it).'
+                ? '开启后，[[笔记#标题]] 的悬浮预览和 ![[笔记#标题]] 嵌入只渲染该标题下的正文，不再重复显示标题本身（链接文字已标明出处）。对预览与实时编辑一致生效。'
+                : 'When on, hover previews and embeds of [[Note#Heading]] render only the body under the heading, without repeating the heading itself (the link text already names it). Applies to both Preview and Live Edit.'
+            }}
+          </p>
+        </section>
+
+        <section data-cat="basics" data-basics="preview">
+          <label>
+            <input
+              type="checkbox"
+              :checked="settings.hideFrontMatterLiveEdit"
+              @change="settings.hideFrontMatterLiveEdit = ($event.target as HTMLInputElement).checked; settings.persist()"
+            />
+            {{ settings.language === 'zh' ? '实时编辑隐藏 YAML frontmatter（与预览一致）' : 'Hide YAML frontmatter in Live Edit (match preview)' }}
+          </label>
+          <p class="setting-hint">
+            {{
+              settings.language === 'zh'
+                ? '开启后，实时编辑与预览一样不显示笔记开头的 YAML frontmatter；把光标移到 frontmatter 行上仍会显示原文以便修改。'
+                : 'When on, Live Edit hides the leading YAML frontmatter like the reading preview does; moving the caret onto the frontmatter still reveals the raw YAML for editing.'
             }}
           </p>
         </section>
