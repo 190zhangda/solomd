@@ -52,6 +52,7 @@
     "html2pdf.js": "^0.14.0",
     "js-yaml": "^4.1.1",
     "katex": "^0.16.45",
+    "mammoth": "^1.8.0",
     "markdown-it": "^14.1.1",
     "markdown-it-anchor": "^9.2.0",
     "markdown-it-cjk-friendly": "^3.0.0",
@@ -60,6 +61,7 @@
     "markdown-it-mark": "^4.0.0",
     "mermaid": "^11.14.0",
     "opencc-js": "^1.0.5",
+    "pdfjs-dist": "^4.10.38",
     "pinia": "^3.0.4",
     "pinyin-pro": "^3.28.0",
     "prettier": "^3.8.3",
@@ -67,7 +69,8 @@
     "react-dom": "^19.2.7",
     "reveal.js": "^6.0.1",
     "tldraw": "^4.5.12",
-    "vue": "^3.5.13"
+    "vue": "^3.5.13",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@lezer/markdown": "^1.7.2",

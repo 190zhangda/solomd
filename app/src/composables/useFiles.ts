@@ -15,6 +15,7 @@ import { useToastsStore } from '../stores/toasts';
 import { useRecentEditsStore } from '../stores/recentEdits';
 import { useWindowsStore } from '../stores/windows';
 import { openImageOverlay, type OverlayStrings } from '../lib/image-overlay';
+import { openOfficePreview, type OfficePreviewStrings } from '../lib/office-preview';
 import { loadSafImageDataUrl, resolveImageFallbackPaths, resolveImagePath } from '../lib/image-resolve';
 import { openPath as openWithSystemDefault } from '@tauri-apps/plugin-opener';
 import { useI18n } from '../i18n';
@@ -348,6 +349,20 @@ export function useFiles() {
     };
   }
 
+  // Office/CSV/PDF preview overlay strings. The zh/en literals fall back
+  // gracefully in other locales via the i18n keys used first.
+  function officePreviewStrings(): OfficePreviewStrings {
+    const zh = (settings.language || '').startsWith('zh');
+    return {
+      close: t('overlay.close'),
+      openExternal: zh ? '用系统应用打开' : 'Open with system app',
+      loading: zh ? '正在加载预览…' : 'Loading preview…',
+      failed: zh ? '预览失败' : 'Preview failed',
+      pageOf: zh ? '{n} / {total} 页' : '{n} / {total}',
+      sheet: zh ? '工作表' : 'Sheet',
+    };
+  }
+
   // #98 — open an image file in the fullscreen overlay viewer. Mirrors the
   // click-to-zoom flow in Preview.vue: build an <img> from an asset:// URL
   // and hand it to openImageOverlay(). We wait for the image to load so the
@@ -507,6 +522,16 @@ export function useFiles() {
     const imgExt = (path.split('.').pop() || '').toLowerCase();
     if (IMAGE_EXTENSIONS.has(imgExt)) {
       return openImageFile(path);
+    }
+
+    // Word / Excel / PDF preview in a fullscreen overlay — the file is
+    // *viewed* in-app without converting it into a Markdown tab. PDF used to
+    // require the markitdown CLI; docx/xlsx used to open an unsaved .md tab.
+    // A non-empty preview means the extension was handled here.
+    if (await openOfficePreview(path, officePreviewStrings())) {
+      workspace.pushRecent(path);
+      window.dispatchEvent(new CustomEvent('solomd:file-opened', { detail: { path } }));
+      return;
     }
 
     // Spawn a new Tauri window with the path in the query string when the
