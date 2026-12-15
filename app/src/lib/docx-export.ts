@@ -48,7 +48,7 @@ import { isPlantumlLang, plantumlSvgUrl } from './plantuml';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import type Token from 'markdown-it/lib/token.mjs';
 
-type BlockChild = Paragraph | Table;
+type BlockChild = Paragraph | Table | TableOfContents;
 
 interface RunStyle {
   bold?: boolean;

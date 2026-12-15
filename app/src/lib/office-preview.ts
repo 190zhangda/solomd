@@ -361,7 +361,7 @@ async function renderPdf(
     canvas.style.width = `${Math.ceil(viewport.width)}px`;
     canvas.dataset.page = String(n);
     container.appendChild(canvas);
-    await page.render({ canvasContext: canvas.getContext('2d')!, viewport, canvas }).promise;
+    await page.render({ canvasContext: canvas.getContext('2d')!, viewport }).promise;
   };
 
   // Initial render: first page immediately, next few in the background.
@@ -414,8 +414,11 @@ async function renderDocx(
 ): Promise<void> {
   setStatus(body, strings.loading);
   const mammoth = await import('mammoth');
+  // mammoth's type surface asks for a Node Buffer; at runtime any
+  // ArrayBufferView works. Bridge via the same memory without a copy.
+  const asBuffer = bytes.slice() as Uint8Array & { buffer: ArrayBuffer };
   const { value: html } = await mammoth.convertToHtml(
-    { buffer: bytes.slice().buffer as ArrayBuffer },
+    { buffer: asBuffer as unknown as Buffer },
     { convertImage: mammoth.images.imgElement(async (image) => {
         const buf = await image.readAsBase64String();
         return { src: `data:${image.contentType};base64,${buf}` };
