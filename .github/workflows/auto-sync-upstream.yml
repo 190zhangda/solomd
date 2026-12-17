@@ -16,6 +16,7 @@ permissions:
   contents: write             # push the merge commit to main
   actions: write              # trigger fork-build
   issues: write               # open/update the conflict notice issue
+  pull-requests: write        # gh issue GraphQL falls under PRs scope on forks
 
 jobs:
   sync:
@@ -56,7 +57,20 @@ jobs:
             echo "merged=clean" >> "$GITHUB_OUTPUT"
           else
             echo "merged=conflict" >> "$GITHUB_OUTPUT"
-            # Abort so the workspace stays clean; conflict info goes to the issue step.
+            git diff --name-only --diff-filter=U | tee conflicted-files.txt
+            {
+              echo "### Auto-sync conflict"
+              echo ""
+              echo "Upstream main could not be merged cleanly. Conflicted files:"
+              echo ""
+              echo '```'
+              cat conflicted-files.txt
+              echo '```'
+              echo "Nothing was pushed — the fork's main is untouched."
+              echo ""
+              echo "Resolve locally: \`git remote add upstream https://github.com/zhitongblog/solomd.git && git fetch upstream main && git checkout main && git merge upstream/main\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+            # Abort so the workspace stays clean; conflict info goes to the summary/issue step.
             git merge --abort || true
             exit 0
           fi
@@ -88,6 +102,7 @@ jobs:
         if: steps.merge.outputs.merged == 'conflict'
         env:
           GH_TOKEN: ${{ github.token }}
+        continue-on-error: true   # notification only — a perms hiccup must not mask the conflict state
         run: |
           TITLE="Auto-sync conflict: manual merge needed"
           BODY=$(cat <<'EOF'
