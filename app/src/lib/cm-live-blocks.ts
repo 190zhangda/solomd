@@ -255,7 +255,6 @@ class FrontmatterWidget extends WidgetType {
           for (let i = 0; i < lines.length; i++) {
             const m = lines[i].match(/^(\s*[\w-]+:\s*).*$/);
             if (m && m[1].trim().endsWith(':') && m[1].replace(':', '').trim() === k) {
-              const indent = lines[i].match(/^(\s*)/)?.[1] ?? '';
               const colonIdx = lines[i].indexOf(':');
               lines[i] = lines[i].substring(0, colonIdx + 1) + ' ' + (newVal.startsWith('"') || newVal.startsWith("'") ? newVal : (newVal.includes(':') || newVal.includes('#') ? `"${newVal}"` : newVal));
               const newYaml = lines.join('\n');

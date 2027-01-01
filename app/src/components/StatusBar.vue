@@ -6,13 +6,11 @@
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
 import { useSettingsStore } from '../stores/settings';
 import { useTabsStore } from '../stores/tabs';
-import { useWorkspaceStore } from '../stores/workspace';
 import { cjkWordCount } from '../lib/chinese';
 import Icon from './Icons.vue';
 
 const settings = useSettingsStore();
 const tabs = useTabsStore();
-const workspace = useWorkspaceStore();
 
 const showTypographyPanel = ref(false);
 
@@ -23,14 +21,8 @@ const wordLabel = computed(() => {
   return n >= 10000 ? `${(n / 10000).toFixed(1)}万` : n.toLocaleString();
 });
 
-// 阅读进度
-const scrollEl = ref<HTMLElement | null>(null);
+// 阅读进度（初始化为 0，后续可接入编辑区滚动事件）
 const scrollProgress = ref(0);
-const onScroll = (e: Event) => {
-  const el = e.target as HTMLElement;
-  const max = el.scrollHeight - el.clientHeight;
-  scrollProgress.value = max > 0 ? Math.min(100, Math.round((el.scrollTop / max) * 100)) : 0;
-};
 
 // 阅读时间估算（中文 300 字/分钟，英文 200 词/分钟）
 const readingTime = computed(() => {
