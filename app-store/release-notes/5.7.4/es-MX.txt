@@ -1,0 +1,6 @@
+SoloMD v5.7.4 mejora la seguridad de sincronización en la nube, el entorno de plugins y la edición de tablas:
+
+• Aislamiento de línea base por servicio: cada backend (WebDAV, carpeta local, OneDrive, Dropbox, R2) mantiene su propia base local para evitar pérdida de notas nuevas al renombrar.
+• Protección contra escritura en carpetas desactivadas: bloquea subidas accidentales a unidades en la nube desactivadas o desinstaladas.
+• Sandbox de plugins aislado y registro ordenado: evita tiempos de espera agotados y guarda diagnósticos redactados en el registro diario.
+• Edición de tablas sin parpadeos: conserva el formato y los marcadores Markdown al editar celdas con «Mostrar marcadores siempre».

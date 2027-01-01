@@ -1,0 +1,500 @@
+/* Obsidian-flavoured UI layer — the design language of the Morz theme
+ * packages (清屿 Qingyu / 壁纸引擎 Wallpaper Engine), applied to SoloMD's
+ * own surfaces.
+ *
+ * Two layers live here:
+ *
+ *   1. `:root[data-ui="obsidian"]` — opt-in global restyle of the app
+ *      chrome, the settings modal and the frontmatter/property card.
+ *      Off by default; switch it on in Settings → 外观 (Appearance).
+ *
+ *   2. The two new built-in themes (`qingyu`, `wallpaper`) reuse the
+ *      token palettes in main.css; this file adds the wallpapers, glass
+ *      blur and capsule geometry that make them read the way the original
+ *      packages do.
+ *
+ * Everything is token-driven (`--bg`, `--border`, `--r-*`, `--sh-*`), so the
+ * two themes stay in sync with the rest of the 5.0 surface system.
+ */
+
+/* ══ 1. Obsidian-flavoured app chrome ═════════════════════════════════════ */
+
+:root[data-ui="obsidian"] {
+  --r-xs: 5px;
+  --r-sm: 8px;
+  --r-md: 11px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --pill-r: 999px;
+  /* Obsidian's palette: light grey canvas, white floating panels. */
+  --obs-canvas: #eceef1;
+  --obs-panel: #ffffff;
+  --obs-border: #e3e6ea;
+  --obs-text: #1c1e21;
+  --obs-text-2: #454b54;
+  --obs-text-3: #8a9099;
+  --obs-accent: #0a6cff;
+  --obs-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
+  --obs-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.14), 0 2px 8px rgba(16, 24, 40, 0.06);
+}
+
+/* Dark counterpart — the same geometry over SoloMD's dark surfaces. */
+:root[data-ui="obsidian"][data-theme="dark"] {
+  --obs-canvas: #17181a;
+  --obs-panel: #202225;
+  --obs-border: #33363b;
+  --obs-text: #eceef1;
+  --obs-text-2: #a7abb3;
+  --obs-text-3: #767b84;
+  --obs-accent: #4d8dff;
+  --obs-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.36);
+  --obs-shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.34);
+}
+
+/* ── Sidebar: white floating panel on a grey canvas ──────────────────── */
+:root[data-ui="obsidian"] .sidebar,
+:root[data-ui="obsidian"] .sb {
+  background: var(--obs-panel);
+  border-right: 1px solid var(--obs-border);
+}
+
+/* The file tree rows get an Obsidian-style pill for the active file. */
+:root[data-ui="obsidian"] .ftree__row--active,
+:root[data-ui="obsidian"] .ftree__item--active {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-radius: var(--r-sm);
+  box-shadow: none;
+}
+
+/* The tree's search box becomes a capsule. */
+:root[data-ui="obsidian"] .ftree__search,
+:root[data-ui="obsidian"] .sidebar__search {
+  border-radius: var(--pill-r);
+  border: 1px solid var(--obs-border);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  padding-inline: 12px;
+}
+
+:root[data-ui="obsidian"] .ftree__search:focus-within,
+:root[data-ui="obsidian"] .sidebar__search:focus-within {
+  border-color: var(--obs-accent);
+  background: var(--bg-elev);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--obs-accent) 18%, transparent);
+}
+
+/* ── Toolbar / header: flat, hairline-separated ──────────────────────── */
+:root[data-ui="obsidian"] .toolbar {
+  background: var(--bg);
+  border-bottom: 1px solid var(--obs-border);
+  box-shadow: none;
+}
+
+:root[data-ui="obsidian"] .toolbar__btn,
+:root[data-ui="obsidian"] .tbtn {
+  border-radius: var(--r-sm);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+:root[data-ui="obsidian"] .toolbar__btn:hover,
+:root[data-ui="obsidian"] .tbtn:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* ── Tabs: Obsidian pills, not underlined tabs ──────────────────────── */
+:root[data-ui="obsidian"] .ptab {
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+}
+
+:root[data-ui="obsidian"] .ptab--active {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  box-shadow: none;
+}
+
+/* ── Primary buttons: solid capsule ─────────────────────────────────── */
+:root[data-ui="obsidian"] .btn--primary,
+:root[data-ui="obsidian"] .rp-btn--primary,
+:root[data-ui="obsidian"] .toolbar__btn--primary {
+  border-radius: var(--pill-r);
+  padding-inline: 16px;
+  font-weight: 550;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+}
+
+/* ── Menus / popovers: floating white card, big radius ──────────────── */
+:root[data-ui="obsidian"] :is(
+  .dropdown__menu,
+  .ds-dropdown__menu,
+  .ds-popover__panel,
+  .ctx-menu,
+  .tab-menu,
+  .ftree__ctx,
+  .ftree__menu,
+  .sb__menu,
+  .sidebar-ctx,
+  .editor-ctx,
+  .vpanel__ctx,
+  .spellcheck-menu,
+  .cm-tooltip-autocomplete,
+  .cm-slash-popup,
+  .ds-modal
+) {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--obs-border);
+  box-shadow: var(--obs-shadow-lg);
+  background: var(--bg-pop);
+}
+
+/* ── Settings modal: Obsidian layout (fig. 2) ───────────────────────── */
+:root[data-ui="obsidian"] .settings-modal .ds-modal__panel {
+  border-radius: var(--r-xl);
+  border: 1px solid var(--obs-border);
+  box-shadow: var(--obs-shadow-lg);
+  background: var(--bg);
+}
+
+/* Search field — capsule, top-left. */
+:root[data-ui="obsidian"] .settings__search-input {
+  border-radius: var(--pill-r);
+  border: 1px solid var(--obs-border);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  padding-inline: 14px;
+  height: 34px;
+}
+
+:root[data-ui="obsidian"] .settings__search-input:focus {
+  outline: none;
+  border-color: var(--obs-accent);
+  background: var(--bg-elev);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--obs-accent) 16%, transparent);
+}
+
+/* Left category rail — plain, generous spacing, no box. */
+:root[data-ui="obsidian"] .settings__nav {
+  padding: 10px 12px;
+  gap: 1px;
+  border-right: none;
+  background: transparent;
+}
+
+:root[data-ui="obsidian"] .settings__nav-item {
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  color: var(--obs-text-2);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+:root[data-ui="obsidian"] .settings__nav-item:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--obs-text);
+}
+
+:root[data-ui="obsidian"] .settings__nav-item--active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--obs-text);
+  font-weight: 600;
+}
+
+/* Section headers — collapsible disclosure with a caret, like Obsidian. */
+:root[data-ui="obsidian"] .settings__section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--obs-text);
+}
+
+:root[data-ui="obsidian"] .settings__hint,
+:root[data-ui="obsidian"] .setting-hint {
+  color: var(--obs-text-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Rows: label on the left, control flush right (fig. 2). */
+:root[data-ui="obsidian"] .settings__row,
+:root[data-ui="obsidian"] .settings-panel__row,
+:root[data-ui="obsidian"] .rp-row {
+  border-radius: var(--r-sm);
+  padding-block: 6px;
+  min-height: 34px;
+}
+
+:root[data-ui="obsidian"] .settings__row:hover,
+:root[data-ui="obsidian"] .rp-row:hover {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* Inputs / selects — hairline boxes, comfortable height. */
+:root[data-ui="obsidian"] .settings__input,
+:root[data-ui="obsidian"] .rp-input,
+:root[data-ui="obsidian"] .rp-select,
+:root[data-ui="obsidian"] .settings__select {
+  border-radius: var(--r-sm);
+  border: 1px solid var(--obs-border);
+  background: var(--bg-elev);
+  min-height: 30px;
+}
+
+:root[data-ui="obsidian"] .settings__input:focus,
+:root[data-ui="obsidian"] .rp-input:focus,
+:root[data-ui="obsidian"] .rp-select:focus {
+  outline: none;
+  border-color: var(--obs-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--obs-accent) 15%, transparent);
+}
+
+/* ── Frontmatter / property card (fig. 1, right pane) ───────────────── */
+:root[data-ui="obsidian"] .cm-frontmatter-card,
+:root[data-ui="obsidian"] .md-frontmatter {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--obs-border);
+  background: var(--bg-elev);
+  box-shadow: var(--obs-shadow);
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__head {
+  border-bottom: 1px solid var(--obs-border);
+  padding: 10px 14px;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__grid {
+  gap: 2px 16px;
+  padding: 10px 14px;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__key {
+  color: var(--obs-text-3);
+  font-size: 12px;
+}
+
+:root[data-ui="obsidian"] .md-frontmatter__summary {
+  padding: 10px 14px;
+  font-weight: 600;
+  color: var(--obs-text);
+}
+
+:root[data-ui="obsidian"] .md-frontmatter dl {
+  padding: 4px 14px 12px;
+  gap: 4px 16px;
+}
+
+/* ══ 2. Wallpaper Engine theme extras ══════════════════════════════════ */
+
+/* The wallpaper itself: a soft gradient wash behind the whole app, with the
+ * panels floating above it in translucent glass. */
+:root[data-theme="wallpaper"] body {
+  background:
+    radial-gradient(120% 90% at 12% 8%, rgba(63, 111, 181, 0.22), transparent 62%),
+    radial-gradient(110% 80% at 88% 22%, rgba(122, 167, 247, 0.2), transparent 60%),
+    radial-gradient(120% 100% at 50% 100%, rgba(46, 92, 138, 0.24), transparent 70%),
+    var(--bg);
+  background-attachment: fixed !important;
+}
+
+:root[data-theme="wallpaper-dark"] body {
+  background:
+    radial-gradient(120% 90% at 12% 8%, rgba(56, 96, 160, 0.42), transparent 62%),
+    radial-gradient(110% 80% at 88% 22%, rgba(122, 167, 247, 0.24), transparent 60%),
+    radial-gradient(120% 100% at 50% 100%, rgba(20, 26, 36, 0.6), transparent 70%),
+    var(--bg);
+}
+
+/* Glass: blur the wallpaper through the panels. */
+:root[data-theme="wallpaper"] .sidebar,
+:root[data-theme="wallpaper"] .sb,
+:root[data-theme="wallpaper"] .toolbar,
+:root[data-theme="wallpaper"] .pane-tabbar,
+:root[data-theme="wallpaper"] .ds-modal__panel {
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* The sidebar sits on the wallpaper, so it needs a veil of its own. */
+:root[data-theme="wallpaper"] .sidebar,
+:root[data-theme="wallpaper"] .sb {
+  background: var(--bg-sidebar);
+}
+
+/* ══ 3. Qingyu theme extras ════════════════════════════════════════════ */
+
+/* Grey canvas, white panels: the app background is the canvas, and every
+ * elevated surface (sidebar, tab bar, modal) is a white card above it. */
+:root[data-theme="qingyu"] body {
+  background: var(--bg);
+}
+
+:root[data-theme="qingyu"] .sidebar,
+:root[data-theme="qingyu"] .sb {
+  background: var(--bg-elev);
+  border-right: 1px solid var(--border);
+}
+
+:root[data-theme="qingyu"] .toolbar,
+:root[data-theme="qingyu"] .pane-tabbar {
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Capsule primary buttons, as in the Qingyu package. */
+:root[data-theme="qingyu"] .btn--primary,
+:root[data-theme="qingyu"] .rp-btn--primary,
+:root[data-theme="qingyu"] .toolbar__btn--primary {
+  border-radius: var(--r-full);
+  font-weight: 550;
+}
+
+/* ══ 4. Finer details from fig. 1 ══════════════════════════════════════ */
+
+/* ── Property card: key on the left, value on the right, one row each ── */
+:root[data-ui="obsidian"] .cm-frontmatter-card__grid,
+:root[data-ui="obsidian"] .md-frontmatter dl {
+  display: grid;
+  grid-template-columns: minmax(84px, 30%) 1fr;
+  column-gap: 18px;
+  row-gap: 6px;
+  align-items: baseline;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--obs-text-3);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__key::before {
+  content: "⇥";
+  color: color-mix(in srgb, var(--obs-text-3) 55%, transparent);
+  font-size: 11px;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__val {
+  color: var(--obs-text);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* Hovering a property row highlights it, like Obsidian's property list. */
+:root[data-ui="obsidian"] .cm-frontmatter-card__body {
+  padding: 4px 0 10px;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__head {
+  gap: 8px;
+  padding: 9px 14px;
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--obs-text-2);
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__badge {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--obs-text-3);
+  border-radius: var(--r-full);
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__edit {
+  border-radius: var(--r-full);
+  padding: 2px 10px;
+  border: 1px solid var(--obs-border);
+  background: transparent;
+  color: var(--obs-text-3);
+  font-size: 11.5px;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+:root[data-ui="obsidian"] .cm-frontmatter-card__edit:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--obs-text);
+}
+
+/* ── File tree: roomier rows, hairline separators off ─────────────────── */
+:root[data-ui="obsidian"] .ftree__row {
+  border-radius: var(--r-sm);
+  min-height: 26px;
+  padding-inline: 6px;
+}
+
+:root[data-ui="obsidian"] .ftree__row:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+:root[data-ui="obsidian"] .ftree__row--active,
+:root[data-ui="obsidian"] .ftree__row.is-active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--obs-text);
+  font-weight: 550;
+}
+
+/* Folder / file icons keep their muted default until hover. */
+:root[data-ui="obsidian"] .ftree__icon {
+  opacity: 0.78;
+}
+
+:root[data-ui="obsidian"] .ftree__row:hover .ftree__icon {
+  opacity: 1;
+}
+
+/* ── Tabs: Obsidian's pill strip ─────────────────────────────────────── */
+:root[data-ui="obsidian"] .tabbar {
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--obs-border);
+}
+
+:root[data-ui="obsidian"] .tab,
+:root[data-ui="obsidian"] .tabbar__tab {
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  padding-inline: 12px;
+  color: var(--obs-text-2);
+}
+
+:root[data-ui="obsidian"] .tab--active,
+:root[data-ui="obsidian"] .tabbar__tab.is-active {
+  background: var(--bg);
+  color: var(--obs-text);
+  font-weight: 550;
+}
+
+/* ── The tab search box is a capsule ─────────────────────────────────── */
+:root[data-ui="obsidian"] .tabbar__search,
+:root[data-ui="obsidian"] .tab-search {
+  border-radius: var(--pill-r);
+  border: 1px solid var(--obs-border);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  padding-inline: 12px;
+  height: 30px;
+}
+
+/* ── Capsule primary button (top-right, fig. 1) ──────────────────────── */
+:root[data-ui="obsidian"] .btn--primary,
+:root[data-ui="obsidian"] .rp-btn--primary,
+:root[data-ui="obsidian"] .ds-btn--primary {
+  border-radius: var(--pill-r);
+  padding: 7px 16px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.14);
+}
+
+:root[data-ui="obsidian"] .btn--primary:hover,
+:root[data-ui="obsidian"] .rp-btn--primary:hover {
+  filter: brightness(1.06);
+}
+
+/* ── Toggle switches: Obsidian's small rounded switch ────────────────── */
+:root[data-ui="obsidian"] .rp-check,
+:root[data-ui="obsidian"] input[type="checkbox"].rp-check {
+  border-radius: var(--r-full);
+}
+
+/* ── The scrollbar follows the theme's hairlines ────────────────────── */
+:root[data-ui="obsidian"] {
+  --scrollbar-track: transparent;
+}

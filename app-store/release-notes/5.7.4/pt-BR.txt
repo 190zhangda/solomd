@@ -1,0 +1,6 @@
+SoloMD v5.7.4 fortalece a segurança da sincronização na nuvem, execução de plugins e edição de tabelas:
+
+• Isolamento de linha de base por provedor (WebDAV, pasta local, OneDrive, Dropbox, R2) protege novas notas ao renomear.
+• Proteção contra gravação em pastas de nuvem desativadas ou desinstaladas.
+• Sandbox isolado para plugins com logs diagnósticos ordenados e redigidos no arquivo diário.
+• Edição de células de tabela sem cintilação mantendo formatação e marcadores Markdown.

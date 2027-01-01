@@ -1,0 +1,6 @@
+SoloMD v5.7.4 rafforza la sicurezza della sincronizzazione cloud, la sandbox dei plugin e la modifica delle tabelle:
+
+• Isolamento della baseline per backend: ogni servizio (WebDAV, cartella cloud, OneDrive, Dropbox, R2) mantiene una baseline locale separata per proteggere le nuove note durante la rinomina.
+• Protezione da scritture su cartelle cloud disattivate o disinstallate.
+• Sandbox plugin isolata e log diagnostici ordinati e anonimizzati nel file giornaliero.
+• Modifica celle tabella senza sfarfallio: mantiene formattazione e marcatori Markdown con «Mostra sempre i marcatori».

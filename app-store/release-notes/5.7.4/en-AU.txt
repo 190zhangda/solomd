@@ -1,0 +1,6 @@
+SoloMD v5.7.4 hardens multi-cloud sync safety, plugin sandbox execution, and live table editing:
+
+• Per-Backend Sync Baseline Isolation: Each cloud sync backend (WebDAV, Local Cloud Vault, OneDrive, Dropbox, Baidu, R2, etc.) now keeps its own isolated local baseline and pending-push guard, preventing newly created notes from being misclassified on rename.
+• Disabled Vault Write Protection: Pre-rename sync prompts no longer push to disabled local cloud drive paths and block writing to uninstalled cloud roots.
+• Isolated Plugin Sandbox & Ordered Logs: Serves the Plugin v2 sandbox on an isolated custom protocol with CSP violation reporting and writes redacted diagnostic timelines to the daily app log.
+• Flicker-Free Formatted Table Cell Editing: Keeps styled Markdown + markers intact while editing table cells under Always Show Markers, with safe Cmd/Ctrl+Click link handling.

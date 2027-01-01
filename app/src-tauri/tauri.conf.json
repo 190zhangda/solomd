@@ -1,0 +1,140 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SoloMD",
+  "version": "5.8.3",
+  "identifier": "app.solomd",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "beforeBundleCommand": "bash ../scripts/build-mcp-sidecar.sh",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "SoloMD",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 480,
+        "minHeight": 360,
+        "visible": false,
+        "center": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost https://ipc.localhost tauri: http://tauri.localhost https://tauri.localhost asset: http://asset.localhost https://asset.localhost; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' data: blob: asset: http://asset.localhost https://asset.localhost; img-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https: http:; font-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost asset: http://asset.localhost https://asset.localhost https: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; media-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https:; frame-src 'self' data: blob: https: solomd-html: http://solomd-html.localhost; object-src 'none'; base-uri 'self'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "**"
+        ]
+      }
+    }
+  },
+  "mainBinaryName": "SoloMD",
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "license": "MIT",
+    "publisher": "zhitong",
+    "homepage": "https://solomd.app",
+    "shortDescription": "Lightweight Markdown + plain text editor",
+    "longDescription": "SoloMD is a lightweight, distraction-free editor for Markdown and plain text files. One file. One window. Just write.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd"
+        ],
+        "name": "Markdown Document",
+        "description": "Markdown text document",
+        "role": "Editor",
+        "mimeType": "text/markdown"
+      },
+      {
+        "ext": [
+          "txt"
+        ],
+        "name": "Plain Text Document",
+        "description": "Plain text document",
+        "role": "Editor",
+        "mimeType": "text/plain"
+      },
+      {
+        "ext": [
+          "mdz"
+        ],
+        "contentTypes": [
+          "org.mdzip.mdz"
+        ],
+        "name": "MDZip Document",
+        "description": "MDZip single-file Markdown container",
+        "role": "Editor",
+        "mimeType": "application/vnd.mdzip+zip"
+      }
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/SoloMD.desktop.hbs"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/SoloMD.desktop.hbs"
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "displayLanguageSelector": false,
+        "installerHooks": "installer.nsh"
+      },
+      "wix": {
+        "template": "wix/main.wxs",
+        "bannerPath": "windows/banner.bmp",
+        "dialogImagePath": "windows/dialog.bmp"
+      }
+    },
+    "resources": [
+      "icons/file_icon.ico",
+      "resources/dicts/en_US.aff",
+      "resources/dicts/en_US.dic"
+    ],
+    "externalBin": [
+      "binaries/solomd-mcp"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    }
+  },
+  "plugins": {
+    "opener": {
+      "requireLiteralLeadingDot": false
+    },
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": [
+            "content",
+            "file"
+          ]
+        }
+      ]
+    }
+  }
+}

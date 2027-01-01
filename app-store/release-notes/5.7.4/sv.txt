@@ -1,0 +1,6 @@
+SoloMD v5.7.4 stärker säkerheten för molnsynk, plugin-körning och tabellredigering:
+
+• Isolerade synkbaslinjer per tjänst (WebDAV, lokal molnmapp, OneDrive, Dropbox, R2) skyddar nya anteckningar vid namnbyte.
+• Skydd mot skrivning till inaktiverade eller avinstallerade molnmappar.
+• Isolerad plugin-sandlåda med ordnade, anonymiserade diagnostikloggar i daglig loggfil.
+• Flimmerfri redigering av tabellceller med bibehållen Markdown-formatering och markörer.

@@ -1,0 +1,6 @@
+SoloMD v5.7.4 bulut eşitleme güvenliğini, eklenti çalıştırmayı ve tablo düzenlemeyi güçlendirir:
+
+• Servis bazlı izole eşitleme tabanı (WebDAV, yerel bulut klasörü, OneDrive, Dropbox, R2) yeni notların yeniden adlandırılırken silinmesini önler.
+• Devre dışı veya kaldırılmış bulut klasörlerine yazmayı engeller.
+• İzole eklenti korumalı alanı ve günlük uygulamaya sıralı anonim tanılama kaydı.
+• «Markdown işaretlerini her zaman göster» açıkken tablo hücrelerinde titreşimsiz biçimli düzenleme.

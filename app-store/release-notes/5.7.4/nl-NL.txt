@@ -1,0 +1,6 @@
+SoloMD v5.7.4 verbetert cloud-syncveiligheid, plugin-uitvoering en live tabelbewerking:
+
+• Geïsoleerde sync-baselines per backend (WebDAV, lokale cloudmap, OneDrive, Dropbox, R2) voorkomen gegevensverlies bij het hernoemen van nieuwe notities.
+• Bescherming tegen schrijven naar uitgeschakelde of verwijderde cloudmappen.
+• Geïsoleerde plugin-sandbox met geordende, geanonimiseerde dagelijkse diagnoselogs.
+• Flikkervrij bewerken van tabelcellen met behoud van Markdown-opmaak en markeringen.

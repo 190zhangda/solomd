@@ -1,0 +1,382 @@
+<script setup lang="ts">
+/**
+ * 底部状态栏 — 字数统计 / 排版面板 / 阅读进度 / 阅读时间
+ * 参考 morz 编辑器底部状态栏设计
+ */
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { useSettingsStore } from '../stores/settings';
+import { useTabsStore } from '../stores/tabs';
+import { useWorkspaceStore } from '../stores/workspace';
+import { cjkWordCount } from '../lib/chinese';
+import Icon from './Icons.vue';
+
+const settings = useSettingsStore();
+const tabs = useTabsStore();
+const workspace = useWorkspaceStore();
+
+const showTypographyPanel = ref(false);
+
+const activeContent = computed(() => tabs.activeTab?.content ?? '');
+const stats = computed(() => cjkWordCount(activeContent.value));
+const wordLabel = computed(() => {
+  const n = stats.value.total;
+  return n >= 10000 ? `${(n / 10000).toFixed(1)}万` : n.toLocaleString();
+});
+
+// 阅读进度
+const scrollEl = ref<HTMLElement | null>(null);
+const scrollProgress = ref(0);
+const onScroll = (e: Event) => {
+  const el = e.target as HTMLElement;
+  const max = el.scrollHeight - el.clientHeight;
+  scrollProgress.value = max > 0 ? Math.min(100, Math.round((el.scrollTop / max) * 100)) : 0;
+};
+
+// 阅读时间估算（中文 300 字/分钟，英文 200 词/分钟）
+const readingTime = computed(() => {
+  const words = stats.value.total;
+  const minutes = Math.max(1, Math.ceil(words / 300));
+  if (minutes < 60) return `${minutes} 分钟`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m > 0 ? `${h} 时 ${m} 分` : `${h} 时`;
+});
+
+const progressLabel = computed(() => `${scrollProgress.value}%`);
+
+// 排版面板选项
+const fontSizeOptions = ['小', '中', '大', '特大'];
+const lineHeightOptions = ['紧凑', '标准', '舒适', '宽松'];
+const paragraphSpacingOptions = ['紧凑', '标准', '舒适', '松散'];
+const editorWidthOptions = ['窄', '中', '宽', '全宽'];
+
+const currentFontSize = ref(1); // index: 0=小 1=中 2=大 3=特大
+const currentLineHeight = ref(1);
+const currentParaSpacing = ref(0);
+const currentEditorWidth = ref(1);
+const firstLineIndent = ref(true);
+const textJustify = ref(false);
+
+function applyEditorStyles() {
+  const root = document.documentElement;
+  const fontSizes = ['14px', '16px', '18px', '20px'];
+  const lineHeights = ['1.5', '1.7', '1.9', '2.1'];
+  const paraSpacings = ['0.3em', '0.6em', '1em', '1.5em'];
+  const editorWidths = ['600px', '720px', '860px', '100%'];
+
+  root.style.setProperty('--editor-font-size', fontSizes[currentFontSize.value]);
+  root.style.setProperty('--editor-line-height', lineHeights[currentLineHeight.value]);
+  root.style.setProperty('--editor-para-spacing', paraSpacings[currentParaSpacing.value]);
+  root.style.setProperty('--editor-width', editorWidths[currentEditorWidth.value]);
+  root.style.setProperty('--editor-first-indent', firstLineIndent.value ? '2em' : '0');
+  root.style.setProperty('--editor-justify', textJustify.value ? '1' : '0');
+}
+
+function toggleTypographyPanel() {
+  showTypographyPanel.value = !showTypographyPanel.value;
+  if (showTypographyPanel.value) applyEditorStyles();
+}
+
+onMounted(() => {
+  applyEditorStyles();
+  // 监听编辑区滚动
+  const observer = new MutationObserver(() => {});
+  observer.observe(document.body, { childList: true, subtree: true });
+});
+onBeforeUnmount(() => {
+  document.documentElement.style.removeProperty('--editor-font-size');
+  document.documentElement.style.removeProperty('--editor-line-height');
+  document.documentElement.style.removeProperty('--editor-para-spacing');
+  document.documentElement.style.removeProperty('--editor-width');
+  document.documentElement.style.removeProperty('--editor-first-indent');
+  document.documentElement.style.removeProperty('--editor-justify');
+});
+</script>
+
+<template>
+  <footer class="status-bar" :class="{ 'status-bar--panel-open': showTypographyPanel }">
+    <!-- 左侧：功能图标 -->
+    <div class="status-bar__left">
+      <button class="status-bar__icon-btn" type="button" title="切换浅色/深色" @click="settings.toggleTheme()">
+        <Icon name="moon" :size="15" />
+      </button>
+      <button class="status-bar__icon-btn" type="button" title="预览" @click="settings.viewMode = 'preview'">
+        <Icon name="eye" :size="15" />
+      </button>
+    </div>
+
+    <!-- 右侧：状态信息 -->
+    <div class="status-bar__right">
+      <span class="status-bar__info">{{ wordLabel }} 字</span>
+      <button class="status-bar__typography-btn" type="button" title="排版面板" @click="toggleTypographyPanel">
+        T
+      </button>
+      <span class="status-bar__info">{{ progressLabel }} · 剩 {{ readingTime }}</span>
+    </div>
+
+    <!-- 排版面板浮层 -->
+    <Teleport to="body">
+      <div v-if="showTypographyPanel" class="typography-panel">
+        <div class="typography-panel__group">
+          <span class="typography-panel__label">字号</span>
+          <div class="typography-panel__seg">
+            <button
+              v-for="(opt, i) in fontSizeOptions"
+              :key="opt"
+              type="button"
+              class="typography-panel__seg-btn"
+              :class="{ 'is-active': currentFontSize === i }"
+              @click="currentFontSize = i; applyEditorStyles()"
+            >{{ opt }}</button>
+          </div>
+        </div>
+        <div class="typography-panel__group">
+          <span class="typography-panel__label">行高</span>
+          <div class="typography-panel__seg">
+            <button
+              v-for="(opt, i) in lineHeightOptions"
+              :key="opt"
+              type="button"
+              class="typography-panel__seg-btn"
+              :class="{ 'is-active': currentLineHeight === i }"
+              @click="currentLineHeight = i; applyEditorStyles()"
+            >{{ opt }}</button>
+          </div>
+        </div>
+        <div class="typography-panel__group">
+          <span class="typography-panel__label">段间距</span>
+          <div class="typography-panel__seg">
+            <button
+              v-for="(opt, i) in paragraphSpacingOptions"
+              :key="opt"
+              type="button"
+              class="typography-panel__seg-btn"
+              :class="{ 'is-active': currentParaSpacing === i }"
+              @click="currentParaSpacing = i; applyEditorStyles()"
+            >{{ opt }}</button>
+          </div>
+        </div>
+        <div class="typography-panel__group">
+          <span class="typography-panel__label">编辑宽度</span>
+          <div class="typography-panel__seg">
+            <button
+              v-for="(opt, i) in editorWidthOptions"
+              :key="opt"
+              type="button"
+              class="typography-panel__seg-btn"
+              :class="{ 'is-active': currentEditorWidth === i }"
+              @click="currentEditorWidth = i; applyEditorStyles()"
+            >{{ opt }}</button>
+          </div>
+        </div>
+        <div class="typography-panel__divider" />
+        <div class="typography-panel__toggles">
+          <label class="typography-panel__toggle">
+            <span>首行缩进</span>
+            <button
+              type="button"
+              class="typography-panel__switch"
+              :class="{ 'is-on': firstLineIndent }"
+              @click="firstLineIndent = !firstLineIndent; applyEditorStyles()"
+            >
+              <span class="typography-panel__knob" />
+            </button>
+          </label>
+          <label class="typography-panel__toggle">
+            <span>两端对齐</span>
+            <button
+              type="button"
+              class="typography-panel__switch"
+              :class="{ 'is-on': textJustify }"
+              @click="textJustify = !textJustify; applyEditorStyles()"
+            >
+              <span class="typography-panel__knob" />
+            </button>
+          </label>
+        </div>
+        <div class="typography-panel__foot">
+          <button class="typography-panel__link" type="button" @click="showTypographyPanel = false">跟随主题</button>
+          <button class="typography-panel__gear" type="button" title="高级设置">
+            <Icon name="settings" :size="16" />
+          </button>
+        </div>
+      </div>
+    </Teleport>
+  </footer>
+</template>
+
+<style scoped>
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 12px;
+  background: var(--bg-elev, var(--bg));
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
+  color: var(--text-2);
+  user-select: none;
+  flex-shrink: 0;
+}
+.status-bar__left,
+.status-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-bar__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.status-bar__icon-btn:hover {
+  background: var(--fill-1);
+  color: var(--text);
+}
+.status-bar__info {
+  padding: 0 6px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.status-bar__typography-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.status-bar__typography-btn:hover {
+  background: var(--fill-1);
+  color: var(--text);
+}
+
+/* 排版面板 */
+.typography-panel {
+  position: fixed;
+  bottom: 32px;
+  right: 16px;
+  z-index: var(--z-popover, 1000);
+  background: var(--bg, #fff);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  padding: 16px;
+  min-width: 320px;
+  max-width: 360px;
+}
+.typography-panel__group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.typography-panel__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.typography-panel__seg {
+  display: flex;
+  gap: 2px;
+  background: var(--fill-1);
+  border-radius: 8px;
+  padding: 2px;
+}
+.typography-panel__seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+.typography-panel__seg-btn.is-active {
+  background: var(--bg, #fff);
+  color: var(--text);
+  font-weight: 600;
+}
+.typography-panel__divider {
+  height: 1px;
+  background: var(--hairline);
+  margin: 12px 0;
+}
+.typography-panel__toggles {
+  display: flex;
+  gap: 12px;
+}
+.typography-panel__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+.typography-panel__switch {
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  border: none;
+  background: var(--fill-1);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s;
+}
+.typography-panel__switch.is-on {
+  background: var(--accent, #4a9eff);
+}
+.typography-panel__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.typography-panel__switch.is-on .typography-panel__knob {
+  transform: translateX(18px);
+}
+.typography-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.typography-panel__link {
+  border: none;
+  background: transparent;
+  color: var(--accent, #4a9eff);
+  font-size: 12px;
+  cursor: pointer;
+}
+.typography-panel__gear {
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.typography-panel__gear:hover {
+  color: var(--text);
+}
+</style>

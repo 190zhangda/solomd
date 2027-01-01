@@ -1,0 +1,213 @@
+---
+import type { Lang } from '../i18n/translations';
+import { getPluginsRecruitCopy } from '../i18n/plugins-recruit';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh' || lang === 'zh-tw';
+const copy = getPluginsRecruitCopy(lang);
+
+const pluginsHref = zh ? '/zh/plugins/' : '/plugins/';
+const wantedHref = zh ? '/zh/plugins/#wanted' : '/plugins/#wanted';
+const REPO_URL = 'https://github.com/zhitongblog/solomd-plugins';
+const AI_GUIDE_URL = `${REPO_URL}/blob/main/AI_PLUGIN_PROMPT.md`;
+const SUBMIT_SKILL_URL = `${REPO_URL}/issues/new?template=submit-skill.yml`;
+---
+
+<section class="pbanner" aria-labelledby="pbanner-heading">
+  <div class="container">
+    <div class="pbanner__card">
+      <div class="pbanner__top">
+        <div class="pbanner__copy">
+          <p class="pbanner__eyebrow">{copy.eyebrow}</p>
+          <h2 id="pbanner-heading">{copy.heading}</h2>
+          <p class="pbanner__lead">{copy.lead}</p>
+        </div>
+
+        <div class="pbanner__stats" aria-hidden="true">
+          <div class="pbanner__stat">
+            <strong>28</strong>
+            <span>{copy.statPublishers}</span>
+          </div>
+          <div class="pbanner__stat">
+            <strong>11+</strong>
+            <span>{copy.statSkills}</span>
+          </div>
+          <div class="pbanner__stat">
+            <strong>3 min</strong>
+            <span>{copy.statAi}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pbanner__highlights">
+        <div class="pbanner__pill">
+          <span>⚡</span>
+          <span>{copy.pillScaffolder}</span>
+        </div>
+        <div class="pbanner__pill">
+          <span>✨</span>
+          <span>{copy.pillNoCode}</span>
+        </div>
+        <div class="pbanner__pill">
+          <span>🏅</span>
+          <span>{copy.pillCredit}</span>
+        </div>
+      </div>
+
+      <div class="pbanner__actions">
+        <a href={wantedHref} class="pbanner__btn pbanner__btn--primary">
+          🎯 {copy.btnWanted}
+        </a>
+        <a href={pluginsHref} class="pbanner__btn pbanner__btn--soft">
+          🔌 {copy.btnExplore}
+        </a>
+        <a href={AI_GUIDE_URL} target="_blank" rel="noopener noreferrer" class="pbanner__btn">
+          ⚡ {copy.btnAiGuide}
+        </a>
+        <a href={SUBMIT_SKILL_URL} target="_blank" rel="noopener noreferrer" class="pbanner__btn">
+          ✨ {copy.btnSubmitSkill}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pbanner {
+    padding: 28px 0 40px;
+  }
+  .pbanner__card {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent) 9%, var(--bg-elev)) 0%,
+      var(--bg-elev) 62%,
+      color-mix(in srgb, var(--accent) 5%, var(--bg-elev)) 100%
+    );
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 18px 42px -24px rgba(255, 159, 64, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .pbanner__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .pbanner__copy {
+    flex: 1 1 480px;
+    min-width: 0;
+  }
+  .pbanner__eyebrow {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .pbanner__copy h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.45rem, 2.6vw, 2rem);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+  }
+  .pbanner__lead {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+  .pbanner__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .pbanner__stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pbanner__stat strong {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+  .pbanner__stat span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .pbanner__highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .pbanner__pill {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 13px;
+    border-radius: 11px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .pbanner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pbanner__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: border-color 0.15s, transform 0.15s, filter 0.15s;
+  }
+  .pbanner__btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .pbanner__btn--primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #111827;
+  }
+  .pbanner__btn--primary:hover {
+    filter: brightness(1.06);
+  }
+  .pbanner__btn--soft {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  }
+  @media (max-width: 640px) {
+    .pbanner__card {
+      padding: 22px 18px;
+    }
+    .pbanner__stats {
+      width: 100%;
+    }
+  }
+</style>

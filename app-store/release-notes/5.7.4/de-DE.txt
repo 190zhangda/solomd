@@ -1,0 +1,6 @@
+SoloMD v5.7.4 verbessert die Cloud-Sync-Sicherheit, Plugin-Ausführung und Tabellenbearbeitung:
+
+• Isolierte Sync-Baselines pro Backend: Jedes Sync-Ziel (WebDAV, lokaler Cloud-Ordner, OneDrive, Dropbox, R2) führt eine eigene lokale Basis und verhindert Datenverlust beim Umbenennen neuer Notizen.
+• Schutz vor Schreiben in deaktivierte Cloud-Ordner: Sync-Aufforderungen vor dem Umbenennen ignorieren deaktivierte oder deinstallierte Cloud-Laufwerke.
+• Isolierte Plugin-Sandbox & geordnete Diagnose-Logs: Führt die Plugin-Sandbox über ein eigenes Protokoll aus und speichert anonymisierte Protokolle im Tageslog.
+• Flackerfreie Tabellenbearbeitung: Behält Markdown-Formatierung und Markierungen beim Bearbeiten von Tabellenzellen im Modus „Markierungen immer anzeigen“ bei.

@@ -1,0 +1,2047 @@
+/* SoloMD brand styles + theme variables */
+
+/* v4.6 design-token layer. Imported FIRST so main.css + the 8 named themes
+ * cascade after it and win where they must. See styles/tokens.css. */
+@import "./tokens.css";
+@import "./writing.css";
+/* 5.0 — one menu style for every dropdown / context menu / popover, and the
+ * app-wide thin scrollbars. Both are global by design: see their headers. */
+@import "./menus.css";
+@import "./scrollbars.css";
+@import "./find.css";
+@import "./rtl.css";
+/* Obsidian-flavoured chrome + the Qingyu / Wallpaper Engine theme extras.
+ * Imported LAST so its scoped rules win over the defaults above. */
+@import "./obsidian-style.css";
+
+/* #662 — Uniform font for circled numbers ①–⑳ (U+2460–24FF, U+3251–32BF):
+   Windows Microsoft YaHei only covers ①–⑩ (GB2312), causing ⑪–⑳ to fall back
+   to tiny glyphs in Segoe UI Symbol. Scoping a single font to enclosed
+   alphanumerics guarantees identical size across ①–⑳ on every platform. */
+@font-face {
+  font-family: "SoloMD Circled";
+  src: local("PingFang SC"),
+    local("Hiragino Kaku Gothic ProN"),
+    local("Yu Gothic UI"),
+    local("Meiryo"),
+    local("Noto Sans CJK SC"),
+    local("Segoe UI Symbol");
+  unicode-range: U+2460-24FF, U+3251-325F, U+32B1-32BF;
+}
+
+:root {
+  /* v4.3.0 issue #78 — tell native form controls (most importantly
+     <select>) to render in the LIGHT palette by default. Without this,
+     webkit2gtk on KDE6 / Linux delegates select rendering to the system
+     theme, which on user's Plasma 6 dark setup painted the selected
+     text in a near-invisible color over our dark UI background. macOS
+     / Windows webviews honor `color-scheme` too and switch their form
+     widget palettes accordingly. Dark themes override this below. */
+  color-scheme: light;
+
+  /* brand */
+  --brand-bg: #000000;
+  --brand-fg: #ffffff;
+  --brand-accent: #ff9f40;
+
+  /* light theme (default) — v4.6 warm-neutral surfaces (plan §2.4).
+     --bg / --bg-elev / --border / --text / --text-muted are seeded in
+     tokens.css; re-stated here so the cascade order stays explicit and
+     legible. --bg-hover / --bg-active / --text-faint stay SoloMD-tuned. */
+  --bg: #ffffff;
+  --bg-elev: #f7f6f3;
+  --bg-hover: rgba(31, 30, 28, 0.05);
+  --bg-active: rgba(31, 30, 28, 0.08);
+  --border: #e9e8e4;
+  --text: #1f1e1c;
+  --text-muted: #5e5b55;
+  --text-faint: #9a978f;
+  --accent: #e07b39;
+  --accent-fg: #1a1a1a;
+  --danger: #d64545;
+
+  /* v4.6 F2 — type-section accent palette (types-as-lenses). Six fixed
+     hues so a type's `color:` key tints its sidebar section consistently
+     across themes. Light values here; dark overrides below. */
+  --type-orange: #d9831f;
+  --type-red: #d64545;
+  --type-purple: #8b5cd6;
+  --type-blue: #2f7fd4;
+  --type-green: #3a9d4e;
+  --type-yellow: #c9a227;
+
+  /* Markdown element colors (light) — 6 distinct heading hues + separate code/quote surfaces (#588/#589) */
+  --md-h1: #182232;
+  --md-h2: #1d4f91;
+  --md-h3: #1f6f78;
+  --md-h4: #2d6a4f;
+  --md-h5: #7c4d12;
+  --md-h6: #6b5b7b;
+  --md-strong: #1f1e1c;
+  --md-em: #1f1e1c;
+  --md-link: #b4561b;
+  --md-url: #78756e;
+  --md-code: #1f1e1c;
+  --md-code-bg: #f3f4f6;
+  --md-quote: #555049;
+  --md-quote-bg: #fcf8f1;
+  --md-quote-border: #e07b39;
+  --md-list: #78756e;
+  --md-hr: #dedcd6;
+
+  /* Code block syntax (light) — gentle, not garish */
+  --syn-keyword: #a626a4;
+  --syn-string: #50a14f;
+  --syn-number: #986801;
+  --syn-comment: #a0a1a7;
+  --syn-function: #4078f2;
+  --syn-variable: #383a42;
+  --syn-type: #c18401;
+  --syn-property: #e45649;
+  --syn-operator: #0184bc;
+
+  /* SoloMD CJK is at the END of every chain on purpose. It's a 43 KB
+     LXGW WenKai subset (unicode-range U+3400-9FFF + CJK punctuation)
+     that we ship only as a last-resort fallback for environments with
+     no system CJK font — most notably the iOS Simulator (no PingFang).
+     On Windows / macOS / Linux / real iPad the cascade hits Microsoft
+     YaHei / PingFang / Noto Sans CJK first, preserving native ClearType
+     / Quartz hinting. v3.5.0 and earlier put SoloMD CJK FIRST, which
+     overrode Windows YaHei everywhere with the (deliberately soft,
+     handwritten) LXGW glyphs and made the UI look thin/blurry — see
+     issue #43. */
+  --font-ui: "SoloMD Circled", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Heiti SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Inter", Roboto, "Helvetica Neue", sans-serif,
+    "SoloMD CJK", "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji";
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Menlo",
+    "Consolas", "Fira Code", "Source Code Pro", "DejaVu Sans Mono",
+    "Liberation Mono", "Ubuntu Mono", "Noto Sans Mono",
+    "PingFang SC", "Hiragino Sans GB", monospace, "SoloMD CJK",
+    "Apple Color Emoji", "Segoe UI Emoji";
+
+  --titlebar-h: 36px;
+  --tabbar-h: 34px;
+  --statusbar-h: 24px;
+}
+
+/* #279 — the split view's preview surface, when "distinguish the two panes"
+   is on. Derived rather than hand-picked per theme: `var()` inside a custom
+   property resolves against whichever --bg / --text won the cascade, so this
+   one declaration follows all eight themes (and any future one) instead of
+   needing eight more constants that would drift. 6% toward the text colour is
+   the standard "clearly a different surface, still quiet" step — it darkens
+   on a light theme and lightens on a dark one, automatically. */
+:root {
+  --split-preview-bg: color-mix(in srgb, var(--bg) 94%, var(--text));
+}
+/* The `:root` prefix is what wins against Preview.vue's scoped `.preview-host`
+   (`.preview-host[data-v-...]`, 0,2,0, injected after this file) — same trap
+   as the toolbar sheet below. */
+:root .pane-content--distinct .preview-host {
+  background: var(--split-preview-bg);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* v4.6 warm-neutral dark surfaces (plan §2.4) — warm black, not pure #000 */
+  --bg: #1c1c1e;
+  --bg-elev: #262628;
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-active: rgba(255, 255, 255, 0.11);
+  --border: #333336;
+  --text: #eceae6;
+  --text-muted: #a9a6a0;
+  --text-faint: #6f6c68;
+  --accent: #f0965a;
+  --accent-fg: #1a1a1a;
+
+  /* v4.6 F2 — type-section accent palette (dark, slightly lifted for
+     contrast on the dark sidebar background). */
+  --type-orange: #f0a64a;
+  --type-red: #e86d6d;
+  --type-purple: #b18cf0;
+  --type-blue: #6bb0f0;
+  --type-green: #6cc77f;
+  --type-yellow: #e0c350;
+
+  /* Markdown element colors (dark) — 6 distinct heading hues + separate code/quote surfaces (#588/#589) */
+  --md-h1: #f5f3ef;
+  --md-h2: #79b8ff;
+  --md-h3: #56d4dd;
+  --md-h4: #7ee787;
+  --md-h5: #f2cc60;
+  --md-h6: #d2a8ff;
+  --md-strong: #f2f0ec;
+  --md-em: #eceae6;
+  --md-link: #f4a26b;
+  --md-url: #8c8984;
+  --md-code: #eceae6;
+  --md-code-bg: #24262a;
+  --md-quote: #b8b3ab;
+  --md-quote-bg: #2b2722;
+  --md-quote-border: #f0965a;
+  --md-list: #8c8984;
+  --md-hr: #3a3a3d;
+
+  /* Code block syntax (dark) */
+  --syn-keyword: #c678dd;
+  --syn-string: #98c379;
+  --syn-number: #d19a66;
+  --syn-comment: #5c6370;
+  --syn-function: #61afef;
+  --syn-variable: #e06c75;
+  --syn-type: #e5c07b;
+  --syn-property: #e06c75;
+  --syn-operator: #56b6c2;
+}
+
+/* ---- Nord ---- */
+:root[data-theme="nord"] {
+  color-scheme: dark;
+  --bg: #2e3440;
+  --bg-elev: #3b4252;
+  --bg-hover: #434c5e;
+  --bg-active: #4c566a;
+  --border: #4c566a;
+  --text: #eceff4;
+  --text-muted: #d8dee9;
+  --text-faint: #616e88;
+  --accent: #88c0d0;
+  --accent-fg: #2e3440;
+  --md-h1: #eceff4; --md-h2: #88c0d0; --md-h3: #81a1c1;
+  --md-h4: #8fbcbb; --md-h5: #ebcb8b; --md-h6: #b48ead;
+  --md-strong: #eceff4; --md-em: #d8dee9; --md-link: #88c0d0;
+  --md-url: #5e81ac; --md-code: #bf616a; --md-code-bg: #363d4c;
+  --md-quote: #c8d0df; --md-quote-bg: #3e4758; --md-quote-border: #88c0d0;
+  --md-list: #88c0d0; --md-hr: #4c566a;
+  --syn-keyword: #81a1c1; --syn-string: #a3be8c; --syn-number: #b48ead;
+  --syn-comment: #616e88; --syn-function: #88c0d0; --syn-variable: #d8dee9;
+  --syn-type: #8fbcbb; --syn-property: #88c0d0; --syn-operator: #81a1c1;
+}
+
+/* ---- Solarized Light ---- */
+:root[data-theme="solarized-light"] {
+  --bg: #fdf6e3;
+  --bg-elev: #eee8d5;
+  --bg-hover: #e8e1cb;
+  --bg-active: #ddd6c1;
+  --border: #d3cbb7;
+  --text: #657b83;
+  --text-muted: #839496;
+  --text-faint: #93a1a1;
+  --accent: #268bd2;
+  --accent-fg: #fdf6e3;
+  --md-h1: #073642; --md-h2: #268bd2; --md-h3: #2aa198;
+  --md-h4: #859900; --md-h5: #b58900; --md-h6: #6c71c4;
+  --md-strong: #073642; --md-em: #586e75; --md-link: #268bd2;
+  --md-url: #2aa198; --md-code: #d33682; --md-code-bg: #ede7d3;
+  --md-quote: #586e75; --md-quote-bg: #f6efdc; --md-quote-border: #b58900;
+  --md-list: #cb4b16; --md-hr: #d3cbb7;
+  --syn-keyword: #859900; --syn-string: #2aa198; --syn-number: #d33682;
+  --syn-comment: #93a1a1; --syn-function: #268bd2; --syn-variable: #657b83;
+  --syn-type: #b58900; --syn-property: #268bd2; --syn-operator: #657b83;
+}
+
+/* ---- Solarized Dark ---- */
+:root[data-theme="solarized-dark"] {
+  color-scheme: dark;
+  --bg: #002b36;
+  --bg-elev: #073642;
+  --bg-hover: #0a4050;
+  --bg-active: #0d4f5e;
+  --border: #0a4050;
+  --text: #839496;
+  --text-muted: #657b83;
+  --text-faint: #586e75;
+  --accent: #268bd2;
+  --accent-fg: #fdf6e3;
+  --md-h1: #fdf6e3; --md-h2: #268bd2; --md-h3: #2aa198;
+  --md-h4: #859900; --md-h5: #b58900; --md-h6: #6c71c4;
+  --md-strong: #93a1a1; --md-em: #839496; --md-link: #268bd2;
+  --md-url: #2aa198; --md-code: #d33682; --md-code-bg: #06333f;
+  --md-quote: #93a1a1; --md-quote-bg: #0b3c49; --md-quote-border: #2aa198;
+  --md-list: #cb4b16; --md-hr: #0a4050;
+  --syn-keyword: #859900; --syn-string: #2aa198; --syn-number: #d33682;
+  --syn-comment: #586e75; --syn-function: #268bd2; --syn-variable: #839496;
+  --syn-type: #b58900; --syn-property: #268bd2; --syn-operator: #839496;
+}
+
+/* ---- Monokai ---- */
+:root[data-theme="monokai"] {
+  color-scheme: dark;
+  --bg: #272822;
+  --bg-elev: #3e3d32;
+  --bg-hover: #49483e;
+  --bg-active: #575648;
+  --border: #49483e;
+  --text: #f8f8f2;
+  --text-muted: #a6a68a;
+  --text-faint: #75715e;
+  --accent: #f92672;
+  --accent-fg: #ffffff;
+  --md-h1: #f8f8f2; --md-h2: #a6e22e; --md-h3: #66d9ef;
+  --md-h4: #fd971f; --md-h5: #e6db74; --md-h6: #ae81ff;
+  --md-strong: #f8f8f2; --md-em: #e6db74; --md-link: #66d9ef;
+  --md-url: #a6e22e; --md-code: #f92672; --md-code-bg: #33342c;
+  --md-quote: #cfcfc2; --md-quote-bg: #3d3b30; --md-quote-border: #fd971f;
+  --md-list: #a6e22e; --md-hr: #49483e;
+  --syn-keyword: #f92672; --syn-string: #e6db74; --syn-number: #ae81ff;
+  --syn-comment: #75715e; --syn-function: #a6e22e; --syn-variable: #f8f8f2;
+  --syn-type: #66d9ef; --syn-property: #a6e22e; --syn-operator: #f92672;
+}
+
+/* ---- GitHub Light ---- */
+:root[data-theme="github-light"] {
+  --bg: #ffffff;
+  --bg-elev: #f6f8fa;
+  --bg-hover: #eef0f2;
+  --bg-active: #e1e4e8;
+  --border: #d0d7de;
+  --text: #24292e;
+  --text-muted: #586069;
+  --text-faint: #8b949e;
+  --accent: #0366d6;
+  --accent-fg: #ffffff;
+  --md-h1: #1f2328; --md-h2: #0969da; --md-h3: #1a7f37;
+  --md-h4: #8250df; --md-h5: #9a6700; --md-h6: #57606a;
+  --md-strong: #24292e; --md-em: #24292e; --md-link: #0366d6;
+  --md-url: #0366d6; --md-code: #d73a49; --md-code-bg: #f6f8fa;
+  --md-quote: #57606a; --md-quote-bg: #f0f6fc; --md-quote-border: #0969da;
+  --md-list: #e36209; --md-hr: #d0d7de;
+  --syn-keyword: #d73a49; --syn-string: #032f62; --syn-number: #005cc5;
+  --syn-comment: #6a737d; --syn-function: #6f42c1; --syn-variable: #24292e;
+  --syn-type: #e36209; --syn-property: #005cc5; --syn-operator: #d73a49;
+}
+
+/* ---- Dracula ---- */
+:root[data-theme="dracula"] {
+  color-scheme: dark;
+  --bg: #282a36;
+  --bg-elev: #44475a;
+  --bg-hover: #4e5172;
+  --bg-active: #5a5d8a;
+  --border: #44475a;
+  --text: #f8f8f2;
+  --text-muted: #bfbfdc;
+  --text-faint: #6272a4;
+  --accent: #bd93f9;
+  --accent-fg: #282a36;
+  --md-h1: #ff79c6; --md-h2: #bd93f9; --md-h3: #8be9fd;
+  --md-h4: #50fa7b; --md-h5: #ffb86c; --md-h6: #f1fa8c;
+  --md-strong: #f8f8f2; --md-em: #f1fa8c; --md-link: #8be9fd;
+  --md-url: #50fa7b; --md-code: #ff79c6; --md-code-bg: #343746;
+  --md-quote: #d6d6ec; --md-quote-bg: #3c3f52; --md-quote-border: #bd93f9;
+  --md-list: #50fa7b; --md-hr: #44475a;
+  --syn-keyword: #ff79c6; --syn-string: #f1fa8c; --syn-number: #bd93f9;
+  --syn-comment: #6272a4; --syn-function: #50fa7b; --syn-variable: #f8f8f2;
+  --syn-type: #8be9fd; --syn-property: #50fa7b; --syn-operator: #ff79c6;
+}
+
+/* ---- Lucius (Eye-Care / 护眼) (#358) ---- */
+:root[data-theme="lucius"] {
+  color-scheme: light;
+  --bg: #eef3eb;
+  --bg-elev: #e3ece0;
+  --bg-hover: rgba(40, 51, 40, 0.055);
+  --bg-active: rgba(40, 51, 40, 0.095);
+  --border: #cfd9ca;
+  --text: #283328;
+  --text-muted: #526352;
+  --text-faint: #7c8f7c;
+  --accent: #3a7d44;
+  --accent-fg: #ffffff;
+  --md-h1: #163d22; --md-h2: #1f5c35; --md-h3: #23636b;
+  --md-h4: #4c6b28; --md-h5: #785a28; --md-h6: #526352;
+  --md-strong: #1e291e; --md-em: #283328; --md-link: #2b6cb0;
+  --md-url: #526352; --md-code: #2e6f40; --md-code-bg: #e1eadc;
+  --md-quote: #465746; --md-quote-bg: #e8efe2; --md-quote-border: #3a7d44;
+  --md-list: #3a7d44; --md-hr: #cfd9ca;
+  --syn-keyword: #2e6f40; --syn-string: #3b7a57; --syn-number: #8c5a2b;
+  --syn-comment: #7c8f7c; --syn-function: #2b5b84; --syn-variable: #283328;
+  --syn-type: #7a5c2e; --syn-property: #2b5b84; --syn-operator: #2e6f40;
+}
+
+/* ---- Qingyu (清屿) — Morz theme, translated to SoloMD tokens ----
+ * Pale grey backdrop, white floating panels, big radii, hairline borders,
+ * soft shadows and a blue capsule primary button. The original package ships
+ * Obsidian-shaped CSS variables; here the same design language is expressed
+ * with SoloMD's --bg / --bg-elev / --accent / --border tokens so every
+ * 5.0 surface (panels, popovers, settings) picks it up. */
+:root[data-theme="qingyu"] {
+  color-scheme: light;
+  /* Surface: grey backdrop, white panels that float above it. */
+  --bg: #eceef1;
+  --bg-elev: #ffffff;
+  --bg-pop: #ffffff;
+  --bg-hover: rgba(20, 24, 32, 0.05);
+  --bg-active: #eceef2;
+  --border: #e3e6ea;
+  --text: #1c1e21;
+  --text-muted: #454b54;
+  --text-faint: #8a9099;
+  --accent: #0a6cff;
+  --accent-fg: #ffffff;
+  /* Derived 5.0 tokens — the sidebar sits on the panel, not the backdrop. */
+  --bg-sidebar: #ffffff;
+  --fill-1: rgba(28, 30, 33, 0.05);
+  --fill-2: rgba(28, 30, 33, 0.09);
+  --hairline: rgba(28, 30, 33, 0.08);
+  --text-2: #454b54;
+  --text-3: #8a9099;
+  --accent-text: #0a6cff;
+  --accent-strong: #0a6cff;
+  --accent-strong-fg: #ffffff;
+  --accent-soft: rgba(10, 108, 255, 0.12);
+  --select-inactive: rgba(28, 30, 33, 0.07);
+  /* Soft, wide shadows — the "floating panel" cue. */
+  --sh-1: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --sh-2: 0 8px 24px rgba(16, 24, 40, 0.05);
+  --sh-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.05);
+  --sh-tab: 0 1px 3px rgba(16, 24, 40, 0.06), 0 0 0 0.5px rgba(16, 24, 40, 0.04);
+  --sh-well: inset 0 1px 2px rgba(16, 24, 40, 0.05);
+  --sh-pop: 0 12px 32px rgba(16, 24, 40, 0.14), 0 2px 8px rgba(16, 24, 40, 0.06);
+  --sh-modal: 0 28px 72px rgba(16, 24, 40, 0.18), 0 4px 12px rgba(16, 24, 40, 0.08);
+  --sh-thumb: 0 1px 3px rgba(16, 24, 40, 0.12), 0 0 0 0.5px rgba(16, 24, 40, 0.05);
+  --scrim: rgba(20, 24, 32, 0.24);
+  /* Larger radii — the theme's signature. */
+  --r-xs: 5px;
+  --r-sm: 8px;
+  --r-md: 11px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --md-h1: #1c1e21; --md-h2: #0a6cff; --md-h3: #1c1e21;
+  --md-h4: #454b54; --md-h5: #454b54; --md-h6: #8a9099;
+  --md-strong: #1c1e21; --md-em: #454b54; --md-link: #0a6cff;
+  --md-url: #0a6cff; --md-code: #b4561b; --md-code-bg: #f3f4f7;
+  --md-quote: #454b54; --md-quote-bg: #f7f8fa; --md-quote-border: #0a6cff;
+  --md-list: #0a6cff; --md-hr: #e3e6ea;
+  --syn-keyword: #0a6cff; --syn-string: #0e7a5f; --syn-number: #b4561b;
+  --syn-comment: #8a9099; --syn-function: #0a6cff; --syn-variable: #1c1e21;
+  --syn-type: #b4561b; --syn-property: #0e7a5f; --syn-operator: #454b54;
+}
+
+/* Qingyu dark — same language, deeper values. */
+:root[data-theme="qingyu"][data-color-mode="dark"],
+:root[data-theme="qingyu-dark"] {
+  color-scheme: dark;
+  --bg: #17181a;
+  --bg-elev: #202225;
+  --bg-pop: #242629;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: #2c2f33;
+  --border: #33363b;
+  --text: #eceef1;
+  --text-muted: #a7abb3;
+  --text-faint: #767b84;
+  --accent: #4d8dff;
+  --accent-fg: #ffffff;
+  --bg-sidebar: #202225;
+  --fill-1: rgba(255, 255, 255, 0.07);
+  --fill-2: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --text-2: #a7abb3;
+  --text-3: #767b84;
+  --accent-text: #7cabff;
+  --accent-strong: #4d8dff;
+  --accent-strong-fg: #ffffff;
+  --accent-soft: rgba(77, 141, 255, 0.2);
+  --select-inactive: rgba(255, 255, 255, 0.1);
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sh-2: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --sh-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.34);
+  --sh-tab: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.07);
+  --sh-well: inset 0 1px 2px rgba(0, 0, 0, 0.34);
+  --sh-pop: 0 14px 36px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.34);
+  --sh-modal: 0 30px 76px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+  --sh-thumb: 0 1px 3px rgba(0, 0, 0, 0.44), 0 0 0 0.5px rgba(255, 255, 255, 0.07);
+  --scrim: rgba(0, 0, 0, 0.5);
+  --md-h1: #eceef1; --md-h2: #7cabff; --md-h3: #eceef1;
+  --md-h4: #a7abb3; --md-h5: #a7abb3; --md-h6: #767b84;
+  --md-strong: #eceef1; --md-em: #a7abb3; --md-link: #7cabff;
+  --md-url: #7cabff; --md-code: #e0a458; --md-code-bg: #2a2d31;
+  --md-quote: #a7abb3; --md-quote-bg: #242629; --md-quote-border: #4d8dff;
+  --md-list: #4d8dff; --md-hr: #33363b;
+  --syn-keyword: #7cabff; --syn-string: #5fc9a8; --syn-number: #e0a458;
+  --syn-comment: #767b84; --syn-function: #7cabff; --syn-variable: #eceef1;
+  --syn-type: #e0a458; --syn-property: #5fc9a8; --syn-operator: #a7abb3;
+}
+
+/* ---- Wallpaper Engine (壁纸引擎) — Morz theme, translated to SoloMD tokens ----
+ * A photo wallpaper sits behind translucent glass panels; the veil keeps the
+ * text readable, the panels blur the wallpaper behind them. */
+:root[data-theme="wallpaper"] {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --bg-elev: rgba(255, 255, 255, 0.72);
+  --bg-pop: rgba(255, 255, 255, 0.82);
+  --bg-hover: rgba(20, 30, 40, 0.05);
+  --bg-active: rgba(227, 231, 236, 0.9);
+  --border: #d9dde3;
+  --text: #2a2d31;
+  --text-muted: #61666d;
+  --text-faint: #8b9099;
+  --accent: #3f6fb5;
+  --accent-fg: #ffffff;
+  --bg-sidebar: rgba(236, 238, 241, 0.7);
+  --fill-1: rgba(42, 45, 49, 0.05);
+  --fill-2: rgba(42, 45, 49, 0.09);
+  --hairline: rgba(42, 45, 49, 0.09);
+  --text-2: #61666d;
+  --text-3: #8b9099;
+  --accent-text: #3f6fb5;
+  --accent-strong: #3f6fb5;
+  --accent-strong-fg: #ffffff;
+  --accent-soft: rgba(63, 111, 181, 0.14);
+  --select-inactive: rgba(42, 45, 49, 0.09);
+  /* Glass: soft shadows + a blur so the wallpaper reads through the panels. */
+  --sh-1: 0 1px 2px rgba(20, 30, 40, 0.05);
+  --sh-2: 0 8px 24px rgba(20, 30, 40, 0.09);
+  --sh-card: 0 1px 2px rgba(20, 30, 40, 0.05), 0 8px 24px rgba(20, 30, 40, 0.08);
+  --sh-tab: 0 1px 3px rgba(20, 30, 40, 0.07);
+  --sh-well: inset 0 1px 2px rgba(20, 30, 40, 0.06);
+  --sh-pop: 0 14px 36px rgba(20, 30, 40, 0.16), 0 2px 8px rgba(20, 30, 40, 0.07);
+  --sh-modal: 0 28px 72px rgba(20, 30, 40, 0.2), 0 4px 12px rgba(20, 30, 40, 0.09);
+  --sh-thumb: 0 1px 3px rgba(20, 30, 40, 0.14);
+  --scrim: rgba(20, 30, 40, 0.26);
+  --md-h1: #2a2d31; --md-h2: #3f6fb5; --md-h3: #2a2d31;
+  --md-h4: #61666d; --md-h5: #61666d; --md-h6: #8b9099;
+  --md-strong: #2a2d31; --md-em: #61666d; --md-link: #3f6fb5;
+  --md-url: #3f6fb5; --md-code: #b4561b; --md-code-bg: #eff1f4;
+  --md-quote: #5e646b; --md-quote-bg: #eff1f4; --md-quote-border: #c3c8cf;
+  --md-list: #3f6fb5; --md-hr: #d9dde3;
+  --syn-keyword: #3f6fb5; --syn-string: #0e7a5f; --syn-number: #b4561b;
+  --syn-comment: #8b9099; --syn-function: #3f6fb5; --syn-variable: #2a2d31;
+  --syn-type: #b4561b; --syn-property: #0e7a5f; --syn-operator: #61666d;
+}
+
+:root[data-theme="wallpaper"][data-color-mode="dark"],
+:root[data-theme="wallpaper-dark"] {
+  color-scheme: dark;
+  --bg: #1b1e22;
+  --bg-elev: rgba(32, 36, 41, 0.72);
+  --bg-pop: rgba(36, 40, 45, 0.82);
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-active: rgba(48, 53, 60, 0.9);
+  --border: #3a4048;
+  --text: #e7eaee;
+  --text-muted: #a8aeb7;
+  --text-faint: #767d87;
+  --accent: #7aa7f7;
+  --accent-fg: #12151a;
+  --bg-sidebar: rgba(27, 30, 34, 0.7);
+  --fill-1: rgba(255, 255, 255, 0.07);
+  --fill-2: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --text-2: #a8aeb7;
+  --text-3: #767d87;
+  --accent-text: #9cc0ff;
+  --accent-strong: #7aa7f7;
+  --accent-strong-fg: #12151a;
+  --accent-soft: rgba(122, 167, 247, 0.2);
+  --select-inactive: rgba(255, 255, 255, 0.11);
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --sh-2: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --sh-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.36);
+  --sh-tab: 0 1px 3px rgba(0, 0, 0, 0.42);
+  --sh-well: inset 0 1px 2px rgba(0, 0, 0, 0.36);
+  --sh-pop: 0 16px 40px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.36);
+  --sh-modal: 0 30px 76px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.42);
+  --sh-thumb: 0 1px 3px rgba(0, 0, 0, 0.46);
+  --scrim: rgba(0, 0, 0, 0.52);
+  --md-h1: #e7eaee; --md-h2: #9cc0ff; --md-h3: #e7eaee;
+  --md-h4: #a8aeb7; --md-h5: #a8aeb7; --md-h6: #767d87;
+  --md-strong: #e7eaee; --md-em: #a8aeb7; --md-link: #9cc0ff;
+  --md-url: #9cc0ff; --md-code: #e0a458; --md-code-bg: #262a30;
+  --md-quote: #a8aeb7; --md-quote-bg: #262a30; --md-quote-border: #7aa7f7;
+  --md-list: #7aa7f7; --md-hr: #3a4048;
+  --syn-keyword: #9cc0ff; --syn-string: #5fc9a8; --syn-number: #e0a458;
+  --syn-comment: #767d87; --syn-function: #9cc0ff; --syn-variable: #e7eaee;
+  --syn-type: #e0a458; --syn-property: #5fc9a8; --syn-operator: #a8aeb7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  /* #125 — use 100% (not 100vw/100vh). The app-wide zoom sets
+     `documentElement.style.zoom`; `vw`/`vh` do NOT divide by zoom, so at
+     zoom 1.3 the root rendered ~30% wider than the window — pushing
+     right-anchored chrome (e.g. the reading-mode ✕) off-screen and making the
+     view shake as it overflowed. `100%` resolves against the real (zoomed)
+     viewport, so the layout always fits. Verified in Chromium: 100vw@1.3 →
+     scrollWidth 1872 vs window 1440 (overflow); 100%@1.3 → 1440 (fits). */
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--ui-font-size, 13px);
+  color: var(--text);
+  background: var(--bg);
+  /* #drag-flicker: app shell is overflow:hidden and body never scrolls, so
+     `scroll` is visually identical to `fixed` but lets the browser reuse the
+     already-painted layer instead of re-rasterizing the whole viewport every
+     frame. `!important` beats any external theme that sets `fixed`, which
+     would flicker while dragging the splitter. */
+  background-attachment: scroll !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 5.0 — the app's chrome behaves like native UI. A long press on a label in
+   the header, the tab strip, the sidebar or the phone's bottom bar selected
+   the text and, on iOS, lifted it as a drag preview instead of pressing the
+   button (found tapping through the iPhone simulator); on desktop a drag
+   across the header painted a selection. Content stays selectable: the
+   editor, the preview, panel text, Settings' copyable snippets. */
+button,
+.toolbar,
+.pane-tabbar,
+.sb,
+.ptab,
+.stats-pill,
+.telemetry-banner,
+.star-banner,
+.cfb {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* WebKit: user-select:none on an ancestor can make a field inside it
+   refuse input on iOS — fields stay editable and selectable. */
+:is(.toolbar, .pane-tabbar, .sb, .ptab, .telemetry-banner, .cfb) :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* ↑↓ / ↵ / Esc hints mean nothing on a touch screen. */
+@media (pointer: coarse) {
+  .key-hint {
+    display: none;
+  }
+}
+
+/* #367 — while the split divider is dragged, keep the resize cursor wherever
+   the pointer wanders and don't select text in either pane. */
+body.split-divider--dragging,
+body.split-divider--dragging * {
+  cursor: col-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.12s;
+}
+button:hover {
+  background: var(--bg-hover);
+}
+button:active {
+  background: var(--bg-active);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Shared search-match mark styling across Preview, Live Edit rendered blocks, and TableWidget */
+mark.ps-mark {
+  background: var(--search-match-bg, rgba(255, 208, 0, 0.48));
+  color: inherit;
+  padding: 1px 0;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--search-match-border, rgba(208, 140, 0, 0.5));
+}
+mark.ps-mark.ps-mark--current {
+  background: var(--search-match-current-bg, #ff8c00);
+  color: var(--search-match-current-fg, #ffffff);
+  box-shadow: 0 0 0 1px var(--search-match-current-bg, #ff8c00);
+}
+
+/* Scrollbars: styles/scrollbars.css (5.0). */
+
+/* ============================================================
+ * #168 — phone layout.
+ *
+ * "在手机上的操作逻辑是 pc 的…所有 UI 都挤到一块了": the desktop chrome is
+ * built for a 1440px window and at 390px every part of it competes for the
+ * same width. The shell (side panes → drawers) is handled in App.vue; the
+ * rules below thin out what's left.
+ *
+ * These live here rather than in each component's <style scoped> because a
+ * scoped block can't reach a class on the app root: Vue compiles
+ * `:global(.app--narrow) .pane-content` down to `.app--narrow`, silently
+ * dropping the descendant — verified in the browser.
+ *
+ * The hook is `.narrow-viewport` on <html>, not the app element, because
+ * modals and dropdowns are `<Teleport>`-ed to <body> and would otherwise be
+ * out of reach. `:root.narrow-viewport` also outranks the components' own
+ * `[data-v-…]` rules, which a bare class would only tie with (and lose on
+ * source order).
+ * ============================================================ */
+
+/* Split view side by side leaves each pane ~195px on a phone — neither
+   readable nor editable. Stack them: the user asked to see source and result
+   at once, and vertically that still works. */
+:root.narrow-viewport .pane-content {
+  flex-direction: column;
+}
+:root.narrow-viewport .pane {
+  height: auto;
+  min-height: 0;
+}
+:root.narrow-viewport .pane--editor {
+  border-bottom: 1px solid var(--border);
+  /* #367 — the saved side-by-side ratio is a width; stacked, both halves
+     share the height evenly again (the inline style needs !important). */
+  flex: 1 1 0 !important;
+}
+:root.narrow-viewport .split-divider {
+  display: none;
+}
+
+/* 5.0 — the header (Toolbar.vue) handles narrow windows itself: tabs scroll,
+   the segmented view switch folds into "More", and every action lives in that
+   menu, so the old wrapping "sheet" (#168/#282/#309/#329) is gone. */
+
+/* Status bar: the full segment list wraps onto a second line at phone widths.
+   Keep the counters that move while you type and the live pills (sync,
+   pomodoro, inbox); hide the reference values you'd only consult on a
+   desktop. Nothing is removed on wider viewports. */
+:root.narrow-viewport .statusbar {
+  white-space: nowrap;
+  overflow: hidden;
+}
+:root.narrow-viewport .statusbar .seg--wide,
+:root.narrow-viewport .statusbar .sep--wide {
+  display: none;
+}
+
+/* First-run telemetry notice: four lines of small print plus two buttons is
+   ~90px of a 780px screen. Clamp it to two lines (the full text stays in
+   Settings, where the toggle lives) and keep the buttons finger-sized. */
+:root.narrow-viewport .telemetry-banner,
+:root.narrow-viewport .star-banner {
+  padding: 6px 8px;
+  gap: 8px;
+}
+:root.narrow-viewport .telemetry-banner__text,
+:root.narrow-viewport .star-banner__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.35;
+}
+:root.narrow-viewport .telemetry-banner__btn,
+:root.narrow-viewport .star-banner__btn {
+  min-height: 34px;
+  white-space: nowrap;
+}
+
+/* Dialogs: a desktop modal is a card floating over the document. On a phone
+   that card is the task — give it the screen instead of centring a 298px box
+   in a 390px viewport with the width going to margins. Kept as a sheet with
+   a small inset rather than literally full-bleed so it still reads as a
+   layer you can dismiss. */
+:root.narrow-viewport .ds-modal {
+  /* The backdrop centres the panel with a flat 20px pad. On a phone that has
+     to become the safe area instead, or a full-height panel puts its close
+     button under the notch and its footer under the home indicator — measured
+     on an iOS simulator: panel top 16 against a 62px inset, bottom 940 against
+     a 956px viewport with a 34px inset. Android WebView reports env() as 0,
+     so include --android-safe-top/bottom (#153). */
+  padding: calc(max(env(safe-area-inset-top, 0px), var(--android-safe-top, 0px)) + 8px)
+    calc(env(safe-area-inset-right, 0px) + 8px)
+    calc(max(env(safe-area-inset-bottom, 0px), var(--android-safe-bottom, 0px)) + 8px)
+    calc(env(safe-area-inset-left, 0px) + 8px);
+}
+:root.narrow-viewport .ds-modal__panel {
+  width: 100% !important;
+  max-width: 100%;
+  /* dvh, not vh: the visual viewport shrinks when the keyboard opens. */
+  max-height: 100%;
+  min-height: 0;
+}
+
+/* Settings: the desktop dialog is a 160px nav rail beside the settings
+   themselves. On a 390px screen that leaves the actual settings ~145px —
+   every select truncates ("Light (Defa…") and hint text breaks one word per
+   line. Turn the rail into a scrolling row of chips above the content, and
+   let the dialog use the whole screen: a settings dialog is a destination on
+   a phone, not something you glance at beside your document. */
+:root.narrow-viewport .settings__layout {
+  flex-direction: column;
+  height: 100%;
+}
+:root.narrow-viewport .settings__nav {
+  width: 100%;
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-right: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 6px;
+  gap: 4px;
+  scrollbar-width: none;
+}
+:root.narrow-viewport .settings__nav::-webkit-scrollbar {
+  display: none;
+}
+:root.narrow-viewport .settings__nav-item {
+  flex: 0 0 auto;
+  min-height: 40px;
+  border-radius: 999px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+/* The label reads fine next to the icon in a chip; keep both. */
+:root.narrow-viewport .settings__body {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* Reading mode is the *default* view on mobile, and its exit button floats at
+   the top right. On a desktop the reading column is centred with wide margins,
+   so the button sits in empty space; on a phone the column is the full width
+   and the button lands on the first heading — measured on an iOS simulator,
+   the button (386–422 × 124–160) overlapping the H1 (18–422 × 94–140).
+   Move it to the bottom right, which on a 6.9" phone is also the half of the
+   screen a thumb can actually reach. */
+:root.narrow-viewport .reading-view__controls {
+  top: auto;
+  bottom: max(16px, calc(max(env(safe-area-inset-bottom, 0px), var(--android-safe-bottom, 0px)) + 8px));
+  right: max(16px, calc(env(safe-area-inset-right, 0px) + 8px));
+}
+/* Both the window buttons and the plain close button — the latter is the one
+   that actually renders on mobile. */
+:root.narrow-viewport .reading-view__winbtn,
+:root.narrow-viewport .reading-view__close {
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+/* Tabs: one row that scrolls, never a second row that eats editor height. */
+:root.narrow-viewport .tabbar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+:root.narrow-viewport .tabbar::-webkit-scrollbar { height: 0; }
+
+/* ============================================================
+ * iPad / touch-device responsive overrides.
+ * Uses `@media (pointer: coarse)` to detect touch devices.
+ * Only safe global rules here — component-specific overrides
+ * go in the component's own <style scoped> block.
+ * ============================================================ */
+
+@media (pointer: coarse) {
+  /* Hide desktop window titlebar on iOS */
+  .titlebar { display: none !important; }
+
+  /* Touch editor padding: preserve generous bottom scroll room so lines near
+     the end of a note can scroll above the software keyboard and KeyboardBar
+     (#451). Do NOT hardcode font-size here — that overrode settings.fontSize. */
+  .cm-editor .cm-content {
+    padding: 16px 20px calc(45vh + var(--kb-covered-bottom, 0px));
+  }
+
+  /* iOS-friendly select/range inputs */
+  select, input[type="range"] {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+
+}
+
+/* Markdown extension styles (front-matter, task list, mark, footnotes) */
+.md-frontmatter {
+  margin: 0 0 1rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-hover);
+  font-size: 0.85rem;
+  border-radius: 6px;
+}
+.md-frontmatter__summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  user-select: none;
+  list-style: none;
+}
+.md-frontmatter__summary::-webkit-details-marker {
+  display: none;
+}
+.md-frontmatter__summary::before {
+  content: '▸';
+  font-size: 0.75em;
+  transition: transform 0.14s ease;
+}
+.md-frontmatter[open] > .md-frontmatter__summary::before {
+  transform: rotate(90deg);
+}
+.md-frontmatter[open] > .md-frontmatter__summary {
+  margin-bottom: 0.45rem;
+}
+.md-frontmatter__count {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--fill-1, rgba(128, 128, 128, 0.12));
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.md-frontmatter dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 0.9rem;
+  row-gap: 0.3rem;
+  margin: 0;
+  align-items: baseline;
+}
+.md-frontmatter dt {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+}
+.md-frontmatter dd {
+  margin: 0;
+  color: var(--text);
+  min-width: 0;
+  word-break: break-word;
+}
+.md-frontmatter-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.md-frontmatter-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+  font-size: 0.82em;
+  line-height: 1.45;
+}
+.md-frontmatter-bool {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.82em;
+  font-family: var(--font-mono);
+}
+.md-frontmatter-bool--true {
+  background: color-mix(in srgb, #16a34a 14%, transparent);
+  color: #16a34a;
+}
+.md-frontmatter-bool--false {
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  color: var(--text-muted);
+}
+.md-frontmatter-date {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+.md-frontmatter-empty {
+  color: var(--text-muted);
+}
+.md-frontmatter-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md-frontmatter--raw {
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+}
+
+/* #626 — Live Edit collapsible YAML frontmatter card */
+.cm-frontmatter-card {
+  margin: 4px 0 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg-sidebar, var(--bg-hover));
+  font-family: var(--font-sans);
+  font-size: 13px;
+  overflow: hidden;
+}
+.cm-frontmatter-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-2);
+}
+.cm-frontmatter-card__head:hover {
+  background: var(--fill-1);
+}
+.cm-frontmatter-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cm-frontmatter-card__badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--fill-1);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+.cm-frontmatter-card__edit {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.cm-frontmatter-card__edit:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.cm-frontmatter-card__body {
+  padding: 6px 12px 9px;
+  border-top: 1px solid var(--hairline);
+}
+.cm-frontmatter-card__grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 12px;
+  row-gap: 5px;
+  align-items: baseline;
+}
+.cm-frontmatter-card__key {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.cm-frontmatter-card__val {
+  font-size: 12.5px;
+  color: var(--text);
+  min-width: 0;
+  word-break: break-word;
+}
+.cm-frontmatter-card__value--editable {
+  outline: none;
+  cursor: text;
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  transition: background 0.15s;
+}
+.cm-frontmatter-card__value--editable:hover {
+  background: var(--bg-hover);
+}
+.cm-frontmatter-card__value--editable:focus {
+  background: var(--bg-active);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.cm-frontmatter-card__err {
+  font-size: 12px;
+  color: var(--danger, #dc2626);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+/* GitHub-style callouts (> [!NOTE] …) — global so preview, live-edit blocks
+   and the print overlay all pick them up. Label text comes from ::before so
+   it never pollutes copy/paste of the body. */
+.md-callout {
+  border-left: 3px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-hover);
+  padding: 10px 14px;
+  margin: 0.8em 0;
+}
+.md-callout::before {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9em;
+  margin-bottom: 4px;
+}
+.md-callout--note {
+  border-left-color: #316dca;
+  background: color-mix(in srgb, #316dca 8%, var(--bg));
+}
+.md-callout--note::before { content: 'ℹ️ Note'; color: #316dca; }
+.md-callout--tip {
+  border-left-color: #347d39;
+  background: color-mix(in srgb, #347d39 8%, var(--bg));
+}
+.md-callout--tip::before { content: '💡 Tip'; color: #347d39; }
+.md-callout--important {
+  border-left-color: #8256d0;
+  background: color-mix(in srgb, #8256d0 8%, var(--bg));
+}
+.md-callout--important::before { content: '❗ Important'; color: #8256d0; }
+.md-callout--warning {
+  border-left-color: #a8750a;
+  background: color-mix(in srgb, #a8750a 9%, var(--bg));
+}
+.md-callout--warning::before { content: '⚠️ Warning'; color: #a8750a; }
+.md-callout--caution {
+  border-left-color: #c93c37;
+  background: color-mix(in srgb, #c93c37 8%, var(--bg));
+}
+.md-callout--caution::before { content: '🛑 Caution'; color: #c93c37; }
+.md-callout--has-custom-title::before {
+  display: none;
+}
+.md-callout__custom-title {
+  font-weight: 600;
+  font-size: 0.92em;
+  margin: 0 0 4px 0;
+}
+.md-callout--note > .md-callout__custom-title { color: #316dca; }
+.md-callout--tip > .md-callout__custom-title { color: #347d39; }
+.md-callout--important > .md-callout__custom-title { color: #8256d0; }
+.md-callout--warning > .md-callout__custom-title { color: #a8750a; }
+.md-callout--caution > .md-callout__custom-title { color: #c93c37; }
+
+/* #837 — Obsidian Markdown note / heading / block transclusion cards */
+.md-note-embed-card {
+  border-left: 3px solid var(--accent, #2563eb);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-hover, rgba(127, 127, 127, 0.06)) 75%, transparent);
+  padding: 10px 14px;
+  margin: 0.9em 0;
+}
+.md-note-embed-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hairline, var(--border));
+  font-size: 0.85em;
+  color: var(--text-muted, #6b7280);
+}
+.md-note-embed-card__title {
+  font-weight: 600;
+  color: var(--accent-text, var(--accent, #2563eb));
+  text-decoration: none;
+  cursor: pointer;
+}
+.md-note-embed-card__title:hover {
+  text-decoration: underline;
+}
+.md-note-embed-card__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.md-note-embed-card__action {
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--hairline, var(--border));
+  background: transparent;
+  color: var(--text-muted, #6b7280);
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 0.14s, border-color 0.14s, background 0.14s;
+}
+.md-note-embed-card__action:hover {
+  color: var(--accent-text, var(--accent, #2563eb));
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #2563eb) 8%, transparent);
+}
+.md-note-embed-card__body {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  overflow-x: auto;
+}
+.md-note-embed-card__body table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+}
+@media print {
+  .md-note-embed-card__body {
+    overflow-x: visible;
+  }
+  .md-note-embed-card__body table {
+    width: 100%;
+  }
+}
+.md-note-embed-card__body th,
+.md-note-embed-card__body td {
+  min-width: 72px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.md-note-embed-card__body > :first-child {
+  margin-top: 0;
+}
+.md-note-embed-card__body > :last-child {
+  margin-bottom: 0;
+}
+.md-note-embed-card--missing {
+  border-left-color: #d97706;
+  background: color-mix(in srgb, #f59e0b 8%, var(--bg));
+}
+.md-note-embed-card__notice {
+  font-size: 0.9em;
+  color: var(--text-muted, #6b7280);
+}
+
+/* #712 — Only suppress bullet markers on actual `.task-list-item` rows so mixed
+   unordered + task lists (including inside blockquotes) keep bullets on plain `- ` items. */
+.contains-task-list {
+  padding-left: 1.25rem;
+}
+.contains-task-list > li.task-list-item {
+  list-style: none;
+}
+.contains-task-list > li:not(.task-list-item) {
+  list-style: disc;
+}
+.task-list-item {
+  position: relative;
+}
+.task-list-item-checkbox {
+  margin-right: 0.45rem;
+  transform: translateY(2px);
+  cursor: default;
+  accent-color: var(--accent);
+}
+
+/* `[TOC]` document table of contents. Global so the main preview, Windows
+   live-edit blocks, image/PDF capture and the print overlay share one skin. */
+.md-toc {
+  margin: 1.2em 0 1.5em;
+  padding: 0.9em 1.1em;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-hover) 65%, transparent);
+}
+.md-toc .md-toc__list {
+  margin: 0.25em 0 0;
+  padding-left: 1.4em;
+}
+.md-toc > .md-toc__list {
+  margin-top: 0;
+}
+.md-toc__item {
+  margin: 0.15em 0;
+}
+.md-toc .md-toc__link {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.md-toc .md-toc__link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+/* #347 / #566 — the PDF's table-of-contents page: a titled page rather than
+   the on-screen card, with a dotted leader to each entry's page number
+   (lib/print-pages.ts fills the numbers; an entry without one drops the
+   leader). */
+.solomd-print-content .md-toc {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+.solomd-print-content > h1:first-child:has(+ .md-toc),
+.solomd-print-content h1.pdf-doc-title {
+  text-align: center;
+  border-bottom: none !important;
+  padding-bottom: 0;
+}
+.solomd-print-content > .md-toc:first-child + hr,
+.solomd-print-content > h1:first-child + .md-toc + hr,
+.solomd-print-content hr.pdf-toc-hr {
+  display: none !important;
+}
+.solomd-print-content .md-toc__title {
+  font-size: 1.6em;
+  font-weight: 700;
+  margin: 0 0 0.8em;
+  text-align: center; /* #347 */
+  color: var(--md-h1, inherit);
+}
+.solomd-print-content .md-toc .md-toc__link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  color: inherit;
+}
+.solomd-print-content .md-toc__leader {
+  flex: 1 1 auto;
+  min-width: 1em;
+  border-bottom: 1px dotted currentColor;
+  opacity: 0.45;
+}
+.solomd-print-content .md-toc__page {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.solomd-print-content .md-toc__link:not(.md-toc__link--paged) .md-toc__leader {
+  display: none;
+}
+
+mark {
+  background: var(--mark-bg, rgba(255, 212, 0, 0.52));
+  color: inherit;
+  padding: 0 0.18em;
+  border-radius: 2px;
+}
+
+.footnote-ref a {
+  text-decoration: none;
+  font-size: 0.78em;
+  vertical-align: super;
+  color: var(--accent);
+}
+.footnotes {
+  margin-top: 2.2rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+.footnotes-list {
+  padding-left: 1.4rem;
+}
+.footnote-backref {
+  text-decoration: none;
+  margin-left: 0.3em;
+  color: var(--accent);
+}
+
+/* #462 — Mermaid interactive tooltip (`click Node callback "Tooltip"` /
+   `click Node "url" "Tooltip"`). Mermaid appends `div.mermaidTooltip` directly
+   under `document.body`, outside the SVG's `#mmd-*` scoped stylesheet. */
+div.mermaidTooltip {
+  position: absolute;
+  text-align: center;
+  max-width: 260px;
+  padding: 4px 8px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  background: var(--bg-pop, #27272a);
+  color: var(--text, #f4f4f5);
+  border: var(--bd-hair, 1px solid rgba(128, 128, 128, 0.25));
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 99999;
+  box-shadow: var(--sh-pop, 0 4px 14px rgba(0, 0, 0, 0.2));
+}
+
+/* Print: hide the app shell and show the #solomd-print-overlay instead. */
+@media print {
+  /* Everything under <body> except the print overlay: not just #app —
+   * dialogs, toasts and popovers are teleported to <body>, and one open
+   * while printing (e.g. "file changed on disk") printed its backdrop over
+   * every page, leaving them blank. */
+  body.solomd-printing > :not(#solomd-print-overlay) {
+    display: none !important;
+  }
+  body.solomd-printing #solomd-print-overlay {
+    display: block !important;
+    position: static !important;
+  }
+  /* #337 — the shell rule `html, body, #app { height: 100%; overflow: hidden }`
+   * makes the printed document exactly one page tall: everything below the
+   * first page was clipped, so "导出 PDF（文字）" came out as one page whatever
+   * the length. Paper has to grow with the content. */
+  html.solomd-printing,
+  html.solomd-printing body.solomd-printing {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  /* #790 — WebView2 / Chromium paints the @page margin area from <html>'s
+   * `color-scheme` and canvas background. When the app is in dark mode, :root
+   * sets `color-scheme: dark`, which left dark margins around printed PDF
+   * pages even when light printing was selected. Force light canvas + white
+   * background on both html and body for light print. */
+  html.solomd-printing.solomd-printing--light,
+  html.solomd-printing.solomd-printing--light body.solomd-printing {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+  html.solomd-printing.solomd-printing--dark,
+  html.solomd-printing.solomd-printing--dark body.solomd-printing {
+    color-scheme: dark !important;
+    background: #1f1e1b !important;
+    background-color: #1f1e1b !important;
+    color: #e6e1d8 !important;
+  }
+  /* A table that runs onto the next page repeats its header row there, and a
+   * row is never split between two pages. */
+  body.solomd-printing .solomd-print-content thead {
+    display: table-header-group;
+  }
+  body.solomd-printing .solomd-print-content tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* #823 — Keep images at natural size proportionally bounded within printable
+   * page width/height, without forcibly halving Retina screenshots or slicing
+   * images mid-page. */
+  body.solomd-printing .solomd-print-content img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 230mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* #293 — the same "paper can't scroll" argument for prose: a paragraph
+   * whose words are joined by NO-BREAK SPACE (Word / web / chat pastes) is
+   * one unbreakable run to the layout engine and runs off the page. */
+  body.solomd-printing .solomd-print-content {
+    overflow-wrap: break-word;
+  }
+  /* #370 — and for table cells. `break-word` above doesn't help there: it
+   * leaves a cell's min-content width at its longest unbreakable run, so an
+   * auto-layout table holding a long number / identifier / URL grows past
+   * the paper and the right side is cut off. `anywhere` (and the older
+   * `word-break: break-word` for WebKit) lets such a run break, so the table
+   * fits the page. Text with normal break points is laid out as before, and
+   * short cells keep `.cell-nowrap` (#271). */
+  body.solomd-printing .solomd-print-content th,
+  body.solomd-printing .solomd-print-content td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  /* #178: paper can't scroll — always wrap code lines in print/PDF so
+   * anything wider than the page isn't silently cut off. Applies
+   * regardless of the on-screen codeBlockWrap setting. */
+  body.solomd-printing .solomd-print-content pre {
+    white-space: pre-wrap !important;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    overflow-x: visible !important;
+  }
+  body.solomd-printing .md-toc {
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  /* #607 / #595 — Honor merged-book chapter page breaks (`<hr data-solomd-page-break="1">`)
+   * in native vector print-to-PDF exports as well as `withPrintPagination` measurements. */
+  body.solomd-printing .solomd-print-content hr[data-solomd-page-break="1"] {
+    break-after: page;
+    page-break-after: always;
+    border: none !important;
+    margin: 0 !important;
+    height: 0 !important;
+  }
+  body.solomd-printing .solomd-print-content .pdf-book-cover {
+    padding: 180px 24px 120px;
+    text-align: center;
+    break-after: page;
+    page-break-after: always;
+  }
+  body.solomd-printing .solomd-print-content .pdf-book-cover__title {
+    font-size: 2.2em;
+    font-weight: 700;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  /* #347 / #566 / #614 — a TOC at the top of the document (Settings → PDF "table of
+   * contents", a leading [TOC], H1 + [TOC], or .pdf-book-cover + [TOC] in merged
+   * / batch folder PDF export) is always a page of its own, never sharing its
+   * final page with body text. */
+  body.solomd-printing .solomd-print-content > .md-toc:first-child,
+  body.solomd-printing .solomd-print-content > h1:first-child + .md-toc,
+  body.solomd-printing .solomd-print-content .pdf-book-cover + .md-toc,
+  body.solomd-printing .solomd-print-content .md-toc.md-toc--lead {
+    break-after: page;
+    page-break-after: always;
+  }
+}
+/* On-screen the overlay must be invisible — @media print flips it. */
+#solomd-print-overlay {
+  display: none;
+}
+body.solomd-printing {
+  background: white !important;
+  color: black !important;
+}
+/* Printing under a dark theme put a dark slab on paper: the overlay lives
+   outside #app but still inherits :root's theme tokens, so code blocks,
+   tables, quotes and syntax colors all came out dark even though the page
+   background was forced white. The print-style setting re-seeds the tokens
+   the rendered markdown actually consumes, scoped to the overlay so the app
+   itself never flashes a different palette on screen.
+
+   `follow` adds no class at all — that is the pre-#print-theme behaviour,
+   kept for anyone who deliberately prints in their theme.
+
+   The light palette has neutral accents (#332 follow-up): bars and rules
+   dark gray, links blue, no beige code blocks. It matches the HTML export and
+   the image PDF, so every export looks like the same document. */
+#solomd-print-overlay.print-theme-light {
+  --bg: #ffffff;
+  --bg-elev: #f6f8fa;
+  --bg-elevated: #f6f8fa;
+  --bg-hover: #f0eee8;
+  --bg-active: #ebe9e2;
+  --border: #e9e9e7;
+  --text: #37352f;
+  --text-muted: #787774;
+  --text-faint: #b4b4b4;
+  --accent: #3d444d;
+  --accent-fg: #1a1a1a;
+  --danger: #d64545;
+  --md-h1: #1a1a1a;
+  --md-h2: #232323;
+  --md-h3: #2f2f2f;
+  --md-h4: #3a3a3a;
+  --md-h5: #4a4a4a;
+  --md-h6: #6a6a6a;
+  --md-strong: #1a1a1a;
+  --md-em: #444444;
+  --md-link: #0b5cad;
+  --md-url: #0b5cad;
+  --md-code: #1f2328;
+  --md-code-bg: #f3f5f8;
+  --md-quote: #555555;
+  --md-quote-bg: #fbf8f1;
+  --md-quote-border: #d0873c;
+  --md-list: #59636e;
+  --md-hr: #c0bdb3;
+  --syn-keyword: #a626a4;
+  --syn-string: #50a14f;
+  --syn-number: #986801;
+  /* Darker than the screen theme's #a0a1a7, which is too faint on paper. */
+  --syn-comment: #6a737d;
+  --syn-function: #4078f2;
+  --syn-variable: #383a42;
+  --syn-type: #c18401;
+  --syn-property: #e45649;
+  --syn-operator: #0184bc;
+  background: #ffffff;
+  color: #37352f;
+}
+#solomd-print-overlay.print-theme-dark {
+  --bg: #1f1e1b;
+  --bg-elev: #23221f;
+  --bg-elevated: #23221f;
+  --bg-hover: #2a2a2a;
+  --bg-active: #333333;
+  --border: #34322d;
+  --text: #e6e1d8;
+  --text-muted: #b8b1a6;
+  --text-faint: #7f776d;
+  --accent: #ffa54d;
+  --accent-fg: #1a1a1a;
+  --danger: #e86d6d;
+  --md-h1: #ffffff;
+  --md-h2: #f0f0ed;
+  --md-h3: #e2e2dc;
+  --md-h4: #cccccc;
+  --md-h5: #a8a8a8;
+  --md-h6: #888888;
+  --md-strong: #ffffff;
+  --md-em: #d8d8d8;
+  --md-link: #ff9f40;
+  --md-url: #ffb874;
+  --md-code: #ff9f9f;
+  --md-code-bg: #26282c;
+  --md-quote: #b8b1a6;
+  --md-quote-bg: #2d2923;
+  --md-quote-border: #ffa54d;
+  --md-list: #ff9f40;
+  --md-hr: #444444;
+  --syn-keyword: #c678dd;
+  --syn-string: #98c379;
+  --syn-number: #d19a66;
+  --syn-comment: #5c6370;
+  --syn-function: #61afef;
+  --syn-variable: #e06c75;
+  --syn-type: #e5c07b;
+  --syn-property: #e06c75;
+  --syn-operator: #56b6c2;
+  background: #1f1e1b;
+  color: #e6e1d8;
+}
+/* Browsers print in "economy" colour unless told otherwise: backgrounds are
+   dropped and colours washed out. The dark option needs exact colour or it
+   prints dark text on white; the light one needs it too — in the macOS text
+   PDF code blocks lost their shading and comments / quotes came out close to
+   invisible. */
+#solomd-print-overlay,
+#solomd-print-overlay.print-theme-dark,
+body.solomd-printing--dark {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+body.solomd-printing--dark {
+  background: #1f1e1b !important;
+  color: #e6e1d8 !important;
+}
+:where(.solomd-print-content) {
+  max-width: none !important;
+  padding: 0 !important;
+  /* Inherit from the overlay so the print palette above decides unless a
+     custom CSS theme (#439) overrides it. */
+  color: var(--text, inherit);
+  font-family: var(--content-font-family, var(--font-ui, sans-serif));
+}
+
+/* Right sidebar pane close button (issue #6 / #52 / #55).
+   Shared across BacklinksPanel, TagsPanel, HistoryPanel, AgentPanel. */
+.rs-pane-close {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-faint);
+  cursor: pointer;
+  margin-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.rs-pane-close:hover {
+  background: var(--bg-hover, rgba(255, 159, 64, 0.12));
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* ── Code-block copy affordance (#195, extended in v4.11.18) ───────────────
+ * Shared by the preview pane, the Windows plain-block live editor and the
+ * CodeMirror live-edit mode (that one styles its widget in the CM theme —
+ * see lib/cm-live-render.ts). Kept global rather than inside Preview.vue so
+ * every surface renders the identical button. */
+.code-block-shell {
+  position: relative;
+  margin: 1em 0;
+}
+.code-block-shell > pre {
+  margin: 0;
+  padding-right: 80px;
+}
+.code-copy-button {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  min-width: 48px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text-muted);
+  font: 12px/1 var(--font-ui);
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.code-copy-button:hover,
+.code-copy-button:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+  outline: none;
+}
+/* Content folding — collapsible code blocks & Preview heading sections */
+.code-block-shell--foldable > pre {
+  padding-right: 112px;
+}
+.code-block-shell--foldable.code-block-shell--runnable > pre {
+  padding-right: 180px;
+}
+.code-fold-button {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 64px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text-muted);
+  font: 12px/1 var(--font-ui);
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.code-block-shell--runnable > .code-fold-button {
+  right: 132px;
+}
+.code-fold-button:hover,
+.code-fold-button:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+  outline: none;
+}
+.code-fold-summary {
+  display: none;
+  width: 100%;
+  text-align: left;
+  padding: 9px 108px 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, 8px);
+  background: var(--md-code-bg, var(--bg-elev));
+  color: var(--text-muted);
+  font: 12.5px/1.4 var(--font-mono);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.code-fold-summary:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.code-block-shell--collapsed > .code-fold-summary {
+  display: block;
+}
+.code-block-shell--collapsed > pre,
+.code-block-shell--collapsed > .code-run-output {
+  display: none !important;
+}
+.cm-md-code-fold {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text-muted);
+  font: 11px/1 var(--font-ui);
+  cursor: pointer;
+  opacity: 0.78;
+}
+.cm-md-code-fold:hover {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.preview-heading--foldable {
+  position: relative;
+}
+.preview-fold-btn {
+  position: absolute;
+  left: -24px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75em;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transition: opacity 0.14s, background 0.14s, color 0.14s;
+}
+.preview-heading--foldable:hover > .preview-fold-btn,
+.preview-heading--folded > .preview-fold-btn,
+.preview-fold-btn:focus-visible {
+  opacity: 0.92;
+}
+@media (max-width: 640px), (hover: none) {
+  .preview-fold-btn {
+    position: static;
+    transform: none;
+    margin-right: 4px;
+    vertical-align: middle;
+    opacity: 0.45;
+  }
+}
+.preview-fold-btn:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+.preview-fold-badge {
+  display: none;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 0.62em;
+  font-weight: 500;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.preview-heading--folded > .preview-fold-badge {
+  display: inline-block;
+}
+.preview-fold-hidden {
+  display: none !important;
+}
+@media print {
+  .code-fold-button,
+  .code-fold-summary,
+  .preview-fold-btn,
+  .preview-fold-badge {
+    display: none !important;
+  }
+  .code-block-shell--collapsed > pre,
+  .preview-fold-hidden {
+    display: revert !important;
+  }
+}
+/* #751 — Opt-in fenced code block Run button & collapsible output panel */
+.code-block-shell--runnable > pre {
+  padding-right: 148px;
+}
+.code-run-button {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 68px;
+  min-width: 56px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text-muted);
+  font: 12px/1 var(--font-ui);
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.code-run-button:hover:not(:disabled),
+.code-run-button:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+  outline: none;
+}
+.code-run-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.code-run-output {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.code-run-output__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--fill-1);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+}
+.code-run-output__status.is-ok {
+  color: var(--ok, #16a34a);
+  font-weight: 600;
+}
+.code-run-output__status.is-error {
+  color: var(--danger, #dc2626);
+  font-weight: 600;
+}
+.code-run-output__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.code-run-output__btn {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-2);
+  font: 11px/1.3 var(--font-ui);
+  cursor: pointer;
+}
+.code-run-output__btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.code-run-output__body {
+  max-height: 280px;
+  overflow: auto;
+  padding: 8px 10px;
+}
+.code-run-output__body.is-collapsed {
+  display: none;
+}
+.code-run-output__stdout,
+.code-run-output__stderr {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.code-run-output__stderr {
+  color: var(--danger, #dc2626);
+  margin-top: 4px;
+}
+.code-run-output__empty {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+/* #271 — short table cells (tagged by markdown.ts `table_short_cells`) stay on
+   one line. Global, not preview-scoped: live edit renders the same table HTML
+   outside .preview-content (CodeMirror table widgets, the Windows block
+   editor). The export stylesheets carry their own copy. */
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+/* #352 — words matched by the settings search (CSS Custom Highlight API). */
+::highlight(settings-search) {
+  background-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: inherit;
+}
+
+/* #825 — Obsidian ^blockid anchor pill & brief jump highlight pulse */
+.md-block-id {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  color: var(--text-3);
+  opacity: 0.62;
+  user-select: text;
+}
+.md-jump-highlight {
+  animation: solomd-jump-pulse 1.8s ease-out;
+  border-radius: 4px;
+}
+@keyframes solomd-jump-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--accent) 34%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* ── 排版面板：编辑器排版样式变量（StatusBar 控制） ───────────────────── */
+:root {
+  --editor-font-size: 16px;
+  --editor-line-height: 1.7;
+  --editor-para-spacing: 0.6em;
+  --editor-width: 720px;
+  --editor-first-indent: 2em;
+  --editor-justify: 0;
+  --bg-active: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* 应用排版样式到编辑区内容 */
+.content .cm-content,
+.content .md-body {
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+}
+.content .cm-content .cm-line {
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+}
+.content .md-body p {
+  margin-bottom: var(--editor-para-spacing);
+  text-indent: var(--editor-first-indent);
+  text-align: var(--editor-justify, left);
+}
+.content .md-body h1,
+.content .md-body h2,
+.content .md-body h3 {
+  text-align: left;
+}
+
+/* ── morz 风格布局：目录树区 + 正文区 ────────────────────────────────── */
+/* 参考 morz 编辑器：目录树区更紧凑、正文区更宽敞，标题层级清晰 */
+.side-sidebar .rs-pane-host--outline .outline {
+  font-size: 13px;
+  padding: 8px;
+}
+.side-sidebar .outline__item {
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.side-sidebar .outline__item--active {
+  background: var(--fill-1);
+  font-weight: 600;
+}
+.content {
+  max-width: var(--editor-width);
+  margin: 0 auto;
+}
+/* 目录树区与正文区之间的分隔更细 */
+.side-sidebar {
+  border-color: var(--hairline);
+}
+.side-sidebar + .content {
+  border-left: 1px solid var(--hairline);
+}

@@ -1,0 +1,132 @@
+---
+import { getT, type Lang } from '../i18n/translations';
+import { docsHomeHref } from '../data/docs';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const tr = getT(lang);
+const year = new Date().getFullYear();
+// Sub-pages currently exist only in en + zh; ja/ko fall back to en.
+const langPrefix = lang === 'zh' || lang === 'zh-tw' ? '/zh' : '';
+const docsHref = docsHomeHref(lang);
+const FL_MAP: Partial<Record<Lang, { plugins: string; compare: string; docs: string; blog: string; thanks: string; security: string }>> = {
+  en: { plugins: 'Plugins & Skills', compare: 'Compare', docs: 'Docs', blog: 'Blog', thanks: 'Thanks', security: 'Security' },
+  zh: { plugins: '插件与 Skill 共创', compare: '对比', docs: '文档', blog: '博客', thanks: '鸣谢', security: '安全' },
+  ja: { plugins: 'Plugins & Skills', compare: '比較', docs: 'ドキュメント', blog: 'ブログ', thanks: '謝辞', security: 'セキュリティ' },
+  ko: { plugins: 'Plugins & Skills', compare: '비교', docs: '문서', blog: '블로그', thanks: '감사', security: '보안' },
+  de: { plugins: 'Plugins & Skills', compare: 'Vergleich', docs: 'Docs', blog: 'Blog', thanks: 'Danksagungen', security: 'Sicherheit' },
+  fr: { plugins: 'Plugins & Skills', compare: 'Comparer', docs: 'Docs', blog: 'Blog', thanks: 'Remerciements', security: 'Sécurité' },
+  es: { plugins: 'Plugins y Skills', compare: 'Comparar', docs: 'Docs', blog: 'Blog', thanks: 'Agradecimientos', security: 'Seguridad' },
+  pt: { plugins: 'Plugins & Skills', compare: 'Comparar', docs: 'Docs', blog: 'Blog', thanks: 'Agradecimentos', security: 'Segurança' },
+  it: { plugins: 'Plugin e Skill', compare: 'Confronto', docs: 'Docs', blog: 'Blog', thanks: 'Ringraziamenti', security: 'Sicurezza' },
+  pl: { plugins: 'Wtyczki i Skills', compare: 'Porównanie', docs: 'Dokumenty', blog: 'Blog', thanks: 'Podziękowania', security: 'Bezpieczeństwo' },
+  nl: { plugins: 'Plugins & Skills', compare: 'Vergelijken', docs: 'Docs', blog: 'Blog', thanks: 'Dankbetuigingen', security: 'Beveiliging' },
+  tr: { plugins: 'Eklenti & Skill', compare: 'Karşılaştır', docs: 'Dokümanlar', blog: 'Blog', thanks: 'Teşekkürler', security: 'Güvenlik' },
+  sv: { plugins: 'Plugins & Skills', compare: 'Jämför', docs: 'Docs', blog: 'Blog', thanks: 'Tack', security: 'Säkerhet' },
+  uk: { plugins: 'Плагіни й Skills', compare: 'Порівняння', docs: 'Документи', blog: 'Блог', thanks: 'Подяки', security: 'Безпека' },
+  ru: { plugins: 'Плагины и Skills', compare: 'Сравнение', docs: 'Документация', blog: 'Блог', thanks: 'Благодарности', security: 'Безопасность' },
+  ar: { plugins: 'الإضافات وSkills', compare: 'مقارنة', docs: 'التوثيق', blog: 'المدونة', thanks: 'الشكر', security: 'الأمان' },
+  'zh-tw': { plugins: '外掛與 Skill 共創', compare: '對比', docs: '文件', blog: '部落格', thanks: '鳴謝', security: '安全' },
+  vi: { plugins: 'Plugin & Skills', compare: 'So sánh', docs: 'Tài liệu', blog: 'Blog', thanks: 'Cảm ơn', security: 'Bảo mật' },
+  id: { plugins: 'Plugin & Skills', compare: 'Bandingkan', docs: 'Dokumen', blog: 'Blog', thanks: 'Terima kasih', security: 'Keamanan' },
+  th: { plugins: 'ปลั๊กอิน & Skills', compare: 'เปรียบเทียบ', docs: 'เอกสาร', blog: 'บล็อก', thanks: 'ขอบคุณ', security: 'ความปลอดภัย' },
+  hi: { plugins: 'प्लगइन व Skills', compare: 'तुलना', docs: 'दस्तावेज़', blog: 'ब्लॉग', thanks: 'धन्यवाद', security: 'सुरक्षा' },
+  cs: { plugins: 'Pluginy a Skills', compare: 'Srovnání', docs: 'Dokumentace', blog: 'Blog', thanks: 'Poděkování', security: 'Bezpečnost' },
+  he: { plugins: 'תוספים ו-Skills', compare: 'השוואה', docs: 'תיעוד', blog: 'בלוג', thanks: 'תודות', security: 'אבטחה' },
+  no: { plugins: 'Plugins & Skills', compare: 'Sammenlign', docs: 'Dokumentasjon', blog: 'Blogg', thanks: 'Takk', security: 'Sikkerhet' },
+  da: { plugins: 'Plugins & Skills', compare: 'Sammenlign', docs: 'Dokumentation', blog: 'Blog', thanks: 'Tak', security: 'Sikkerhed' },
+  fi: { plugins: 'Liitännäiset & Skills', compare: 'Vertailu', docs: 'Ohjeet', blog: 'Blogi', thanks: 'Kiitokset', security: 'Tietoturva' },
+  ca: { plugins: 'Plugins i Skills', compare: 'Compara', docs: 'Docs', blog: 'Blog', thanks: 'Agraïments', security: 'Seguretat' },
+  ro: { plugins: 'Pluginuri & Skills', compare: 'Compară', docs: 'Docs', blog: 'Blog', thanks: 'Mulțumiri', security: 'Securitate' },
+  hu: { plugins: 'Bővítmények & Skills', compare: 'Összehasonlítás', docs: 'Docs', blog: 'Blog', thanks: 'Köszönet', security: 'Biztonság' },
+  el: { plugins: 'Πρόσθετα & Skills', compare: 'Σύγκριση', docs: 'Τεκμηρίωση', blog: 'Blog', thanks: 'Ευχαριστίες', security: 'Ασφάλεια' },
+  sk: { plugins: 'Pluginy a Skills', compare: 'Porovnať', docs: 'Dokumentácia', blog: 'Blog', thanks: 'Poďakovanie', security: 'Bezpečnosť' },
+  ms: { plugins: 'Plugin & Skills', compare: 'Bandingkan', docs: 'Dokumen', blog: 'Blog', thanks: 'Penghargaan', security: 'Keselamatan' },
+  hr: { plugins: 'Dodaci i Skills', compare: 'Usporedi', docs: 'Dokumentacija', blog: 'Blog', thanks: 'Zahvale', security: 'Sigurnost' },
+  fa: { plugins: 'افزونه‌ها و Skills', compare: 'مقایسه', docs: 'مستندات', blog: 'وبلاگ', thanks: 'قدردانی', security: 'امنیت' },
+  ur: { plugins: 'پلگ انز اور Skills', compare: 'موازنہ', docs: 'دستاویزات', blog: 'بلاگ', thanks: 'شکریہ', security: 'سیکیورٹی' },
+};
+const FL = FL_MAP[lang] ?? FL_MAP.en!;
+---
+
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__brand">
+      <img class="footer__mark" src="/favicon.svg?v=4.11.4" alt="" width="32" height="32" />
+      <span class="footer__name">SoloMD</span>
+    </div>
+    <div class="footer__links">
+      <a href={langPrefix + '/plugins/'}>{FL.plugins}</a>
+      <a href={langPrefix + '/compare/'}>{FL.compare}</a>
+      <a href={docsHref}>{FL.docs}</a>
+      <a href={langPrefix + '/blog/'}>{FL.blog}</a>
+      <a href={langPrefix + '/community/'}>{tr.footer.community}</a>
+      <a href={langPrefix + '/thanks/'}>{FL.thanks}</a>
+      <a href={langPrefix + '/security/'}>{FL.security}</a>
+      <a href="https://github.com/zhitongblog/solomd" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://atomgit.com/zhitongblog/solomd" target="_blank" rel="noopener">AtomGit</a>
+      <a href="https://github.com/zhitongblog/solomd/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/zhitongblog/solomd/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+      <a href="https://doaipm.com/en/presale?utm_source=solomd" target="_blank" rel="noopener">Built solo with AI ↗</a>
+      <a href={lang === 'zh' ? 'https://doaipm.com/?utm_source=solomd' : 'https://doaipm.com/en/?utm_source=solomd'} target="_blank" rel="noopener">
+        {lang === 'zh' ? '姐妹应用内测招募 (DO AI PM) ↗' : 'Sister Apps Beta (DO AI PM) ↗'}
+      </a>
+    </div>
+    <div class="footer__legal">
+      © {year} xiangdong li · {tr.footer.legal}
+      <br />
+      {tr.footer.stack}
+    </div>
+  </div>
+</footer>
+
+<style>
+  /* Dark footer acts as the page's visual anchor — same role Anthropic's
+     near-black footer plays. Inverts colors locally so the brand mark's
+     orange # still pops against ink, but everything else fades to a
+     calm bone-white. */
+  .footer {
+    padding: 64px 0 56px;
+    background: #14140f;
+    color: #c5c2b9;
+    border-top: none;
+  }
+  .footer__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    text-align: center;
+  }
+  .footer__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    color: #f3efe7;
+  }
+  .footer__mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(255, 159, 64, 0.2);
+  }
+  .footer__name { font-weight: 600; }
+  .footer__links {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .footer__links a {
+    color: #c5c2b9;
+    font-size: 13px;
+    transition: color 0.18s;
+  }
+  .footer__links a:hover { color: var(--accent); text-decoration: none; }
+  .footer__legal {
+    font-size: 11px;
+    color: #7a7770;
+    line-height: 1.8;
+    max-width: 640px;
+  }
+</style>

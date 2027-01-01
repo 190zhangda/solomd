@@ -1,0 +1,6 @@
+SoloMD v5.7.4 renforce la fiabilité de la synchronisation cloud, du bac à sable des plugins et de l'édition des tableaux :
+
+• Isolation par service de synchronisation : chaque backend (WebDAV, dossier cloud, OneDrive, Dropbox, R2) conserve sa propre base locale pour protéger les nouvelles notes lors d'un renommage.
+• Protection des dossiers cloud désactivés : empêche toute écriture vers un dossier cloud désactivé ou désinstallé.
+• Sandbox de plugins isolée et journaux ordonnés : élimine les expirations de délai et enregistre des diagnostics anonymisés dans le journal quotidien.
+• Édition de cellules de tableau sans scintillement : conserve le formatage et les marqueurs Markdown en mode « Toujours afficher les marqueurs ».

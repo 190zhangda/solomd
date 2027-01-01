@@ -1,0 +1,6 @@
+SoloMD v5.7.4 wzmacnia bezpieczeństwo synchronizacji w chmurze, działanie wtyczek i edycję tabel:
+
+• Izolacja baz synchronizacji dla każdego backendu (WebDAV, folder chmurowy, OneDrive, Dropbox, R2) chroni nowe notatki podczas zmiany nazwy.
+• Ochrona przed zapisem do wyłączonych lub odinstalowanych folderów chmurowych.
+• Izolowana piaskownica wtyczek oraz uporządkowane, zanonimizowane logi diagnostyczne.
+• Edycja komórek tabeli bez migotania przy włączonej opcji „Zawsze pokazuj znaczniki Markdown”.
