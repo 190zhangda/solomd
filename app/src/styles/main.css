@@ -2035,13 +2035,51 @@ body.solomd-printing--dark {
   font-weight: 600;
 }
 .content {
-  max-width: var(--editor-width);
+  max-width: var(--editor-width, 720px);
   margin: 0 auto;
 }
-/* 目录树区与正文区之间的分隔更细 */
+/* 目录树区与正文区之间：1px 细线 + 背景色差（参考样式） */
 .side-sidebar {
-  border-color: var(--hairline);
+  border-right: 1px solid var(--hairline);
 }
 .side-sidebar + .content {
   border-left: 1px solid var(--hairline);
+}
+
+/* ── 侧边栏悬浮开关：折叠后鼠标悬浮弹出 ──────────────────────────── */
+.side-sidebar--collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  flex: 0 0 0 !important;
+  overflow: hidden;
+  position: relative;
+}
+.side-sidebar--collapsed:hover {
+  width: 260px !important;
+  min-width: 240px !important;
+  flex: 0 0 260px !important;
+  z-index: 100;
+  box-shadow: var(--sh-2);
+}
+
+/* ── 快捷入口折叠 ────────────────────────────────────────────────── */
+.sb__quick-links {
+  margin-bottom: 2px;
+}
+.sb__quick-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.sb__quick-toggle:hover {
+  background: var(--fill-1);
+  color: var(--text-2);
 }

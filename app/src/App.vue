@@ -3946,7 +3946,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   width: 260px;
   flex: 0 0 260px;
   min-width: 240px;
-  background: var(--bg);
+  background: var(--bg-sidebar, var(--bg));
 }
 .side-sidebar--tabbed {
   flex-direction: row;

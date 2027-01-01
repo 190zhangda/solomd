@@ -71,6 +71,9 @@ type SidebarTab = 'files' | 'tags' | 'search' | 'recent';
 const activeTab = ref<SidebarTab>('files');
 const sidebarTabs: SidebarTab[] = ['files', 'tags', 'search', 'recent'];
 
+// 今天/收件箱默认折叠
+const quickLinksCollapsed = ref(true);
+
 const hasFolder = computed(() => !!workspace.currentFolder);
 
 // #620 — Probe git status whenever a folder opens so the main-UI Git quick
@@ -506,16 +509,9 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
+    <!-- 搜索已移除，改为 Tab 切换 -->
+
     <div
-      ref="inlineSearchWrap"
-      class="sb__search-wrap"
-      :class="{ 'sb__search-wrap--win': !phone && !props.macInset }"
-    >
-      <button v-if="phone" class="sb__search" type="button" @click="openInlineSearch()">
-        <Icon name="search" :size="14" class="sb__search-icon" />
-        <span class="sb__search-ph">{{ t('sidebar.search') }}</span>
-      </button>
-      <div
         v-else
         class="sb__search-field"
         :class="{ 'sb__search-field--open': inlineSearchOpen }"
@@ -623,35 +619,42 @@ onBeforeUnmount(() => {
         </button>
       </nav>
       <nav v-else-if="activeTab === 'files' || activeTab === 'recent'" class="sb__nav">
-        <button
-          v-if="hasFolder && settings.dailyNotesEnabled"
-          class="sb__row"
-          :class="{ 'sb__row--active': todayActive }"
-          type="button"
-          @click="openToday"
-        >
-          <Icon name="today" :size="16" class="sb__row-icon" />
-          <span class="sb__row-label">{{ t('sidebar.today') }}</span>
-        </button>
-        <div v-if="hasFolder && settings.inboxWorkflowEnabled" class="sb__row sb__row--split">
-          <button class="sb__row-main" type="button" @click="openInbox">
-            <Icon name="inbox" :size="16" class="sb__row-icon" />
-            <span class="sb__row-label">{{ t('sidebar.inbox') }}</span>
+        <!-- 快捷入口（今天/收件箱）默认折叠 -->
+        <div v-if="hasFolder && (settings.dailyNotesEnabled || settings.inboxWorkflowEnabled)" class="sb__quick-links">
+          <button class="sb__quick-toggle" type="button" @click="quickLinksCollapsed = !quickLinksCollapsed">
+            <Icon :name="quickLinksCollapsed ? 'chevron-right' : 'chevron-down'" :size="12" />
+            <span>{{ quickLinksCollapsed ? '快捷入口' : '快捷入口' }}</span>
           </button>
-          <!-- The inbox-only tree filter (was the chevron on the old tree's
-               Inbox row). -->
-          <button
-            class="sb__row-tool"
-            :class="{ 'sb__row-tool--on': inboxFiltering }"
-            type="button"
-            :title="inboxFiltering ? t('sidebar.inboxFilterOff') : t('sidebar.inboxFilterOn')"
-            :aria-label="inboxFiltering ? t('sidebar.inboxFilterOff') : t('sidebar.inboxFilterOn')"
-            :aria-pressed="inboxFiltering"
-            @click="inbox.toggleFilter()"
-          >
-            <Icon name="filter" :size="14" />
-          </button>
-          <span v-if="inbox.inboxCount.value > 0" class="sb__count">{{ inbox.inboxCount.value }}</span>
+          <template v-if="!quickLinksCollapsed">
+            <button
+              v-if="settings.dailyNotesEnabled"
+              class="sb__row"
+              :class="{ 'sb__row--active': todayActive }"
+              type="button"
+              @click="openToday"
+            >
+              <Icon name="today" :size="16" class="sb__row-icon" />
+              <span class="sb__row-label">{{ t('sidebar.today') }}</span>
+            </button>
+            <div v-if="settings.inboxWorkflowEnabled" class="sb__row sb__row--split">
+              <button class="sb__row-main" type="button" @click="openInbox">
+                <Icon name="inbox" :size="16" class="sb__row-icon" />
+                <span class="sb__row-label">{{ t('sidebar.inbox') }}</span>
+              </button>
+              <button
+                class="sb__row-tool"
+                :class="{ 'sb__row-tool--on': inboxFiltering }"
+                type="button"
+                :title="inboxFiltering ? t('sidebar.inboxFilterOff') : t('sidebar.inboxFilterOn')"
+                :aria-label="inboxFiltering ? t('sidebar.inboxFilterOff') : t('sidebar.inboxFilterOn')"
+                :aria-pressed="inboxFiltering"
+                @click="inbox.toggleFilter()"
+              >
+                <Icon name="filter" :size="14" />
+              </button>
+              <span v-if="inbox.inboxCount.value > 0" class="sb__count">{{ inbox.inboxCount.value }}</span>
+            </div>
+          </template>
         </div>
         <button
           v-if="settings.showSidebarRecent"

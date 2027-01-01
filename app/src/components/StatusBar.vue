@@ -21,13 +21,40 @@ const wordLabel = computed(() => {
   return n >= 10000 ? `${(n / 10000).toFixed(1)}万` : n.toLocaleString();
 });
 
-// 阅读进度（初始化为 0，后续可接入编辑区滚动事件）
+// 阅读进度 — 监听编辑区滚动
 const scrollProgress = ref(0);
+let scrollEl: HTMLElement | null = null;
 
-// 阅读时间估算（中文 300 字/分钟，英文 200 词/分钟）
-const readingTime = computed(() => {
+function findScroller(): HTMLElement | null {
+  // CodeMirror scroller
+  const cm = document.querySelector('.cm-scroller');
+  if (cm) return cm as HTMLElement;
+  // fallback: content area
+  const content = document.querySelector('.content');
+  if (content) return content as HTMLElement;
+  return null;
+}
+
+function onEditorScroll() {
+  const el = scrollEl ?? findScroller();
+  if (!el) return;
+  const max = el.scrollHeight - el.clientHeight;
+  if (max > 0) {
+    scrollProgress.value = Math.min(100, Math.round((el.scrollTop / max) * 100));
+  }
+}
+
+// 总阅读时间（中文 300 字/分钟）
+const totalReadingMinutes = computed(() => {
   const words = stats.value.total;
-  const minutes = Math.max(1, Math.ceil(words / 300));
+  return Math.max(1, Math.ceil(words / 300));
+});
+
+// 已读时间 = 总时间 × 进度百分比
+const readingTime = computed(() => {
+  const pct = scrollProgress.value / 100;
+  const minutes = Math.round(totalReadingMinutes.value * pct);
+  if (minutes === 0) return '0 分钟';
   if (minutes < 60) return `${minutes} 分钟`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -42,7 +69,7 @@ const lineHeightOptions = ['紧凑', '标准', '舒适', '宽松'];
 const paragraphSpacingOptions = ['紧凑', '标准', '舒适', '松散'];
 const editorWidthOptions = ['窄', '中', '宽', '全宽'];
 
-const currentFontSize = ref(1); // index: 0=小 1=中 2=大 3=特大
+const currentFontSize = ref(1);
 const currentLineHeight = ref(1);
 const currentParaSpacing = ref(0);
 const currentEditorWidth = ref(1);
@@ -71,11 +98,23 @@ function toggleTypographyPanel() {
 
 onMounted(() => {
   applyEditorStyles();
-  // 监听编辑区滚动
-  const observer = new MutationObserver(() => {});
+  scrollEl = findScroller();
+  if (scrollEl) {
+    scrollEl.addEventListener('scroll', onEditorScroll, { passive: true });
+  }
+  // 监听 DOM 变化以重新获取 scroller（切换文档时）
+  const observer = new MutationObserver(() => {
+    const newEl = findScroller();
+    if (newEl !== scrollEl) {
+      if (scrollEl) scrollEl.removeEventListener('scroll', onEditorScroll);
+      scrollEl = newEl;
+      if (scrollEl) scrollEl.addEventListener('scroll', onEditorScroll, { passive: true });
+    }
+  });
   observer.observe(document.body, { childList: true, subtree: true });
 });
 onBeforeUnmount(() => {
+  if (scrollEl) scrollEl.removeEventListener('scroll', onEditorScroll);
   document.documentElement.style.removeProperty('--editor-font-size');
   document.documentElement.style.removeProperty('--editor-line-height');
   document.documentElement.style.removeProperty('--editor-para-spacing');
@@ -90,10 +129,13 @@ onBeforeUnmount(() => {
     <!-- 左侧：功能图标 -->
     <div class="status-bar__left">
       <button class="status-bar__icon-btn" type="button" title="切换浅色/深色" @click="settings.toggleTheme()">
-        <Icon name="moon" :size="15" />
+        <Icon name="moon" :size="18" />
+      </button>
+      <button class="status-bar__icon-btn" type="button" title="同步" @click="settings.viewMode = 'live'">
+        <Icon name="sync" :size="18" />
       </button>
       <button class="status-bar__icon-btn" type="button" title="预览" @click="settings.viewMode = 'preview'">
-        <Icon name="eye" :size="15" />
+        <Icon name="eye" :size="18" />
       </button>
     </div>
 
@@ -103,7 +145,7 @@ onBeforeUnmount(() => {
       <button class="status-bar__typography-btn" type="button" title="排版面板" @click="toggleTypographyPanel">
         T
       </button>
-      <span class="status-bar__info">{{ progressLabel }} · 剩 {{ readingTime }}</span>
+      <span class="status-bar__info">{{ progressLabel }} · 已读 {{ readingTime }}</span>
     </div>
 
     <!-- 排版面板浮层 -->
@@ -189,7 +231,7 @@ onBeforeUnmount(() => {
         <div class="typography-panel__foot">
           <button class="typography-panel__link" type="button" @click="showTypographyPanel = false">跟随主题</button>
           <button class="typography-panel__gear" type="button" title="高级设置">
-            <Icon name="settings" :size="16" />
+            <Icon name="settings" :size="18" />
           </button>
         </div>
       </div>
@@ -202,7 +244,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 28px;
+  height: 32px;
   padding: 0 12px;
   background: var(--bg-elev, var(--bg));
   border-top: 1px solid var(--hairline);
@@ -221,13 +263,13 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .status-bar__icon-btn:hover {
   background: var(--fill-1);
@@ -242,15 +284,15 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
   color: var(--text-2);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .status-bar__typography-btn:hover {
   background: var(--fill-1);
@@ -260,7 +302,7 @@ onBeforeUnmount(() => {
 /* 排版面板 */
 .typography-panel {
   position: fixed;
-  bottom: 32px;
+  bottom: 36px;
   right: 16px;
   z-index: var(--z-popover, 1000);
   background: var(--bg, #fff);
