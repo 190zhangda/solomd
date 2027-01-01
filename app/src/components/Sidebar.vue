@@ -87,61 +87,6 @@ watch(
 // ── search field removed (switched to Tab-based search) ──────────────────
 
 
-function inlineDirname(path: string): string {
-  const key = path.replace(/\\/g, '/');
-  const at = key.lastIndexOf('/');
-  return at > 0 ? path.slice(0, at).replace(/\\/g, '/') : '';
-}
-function closeInlineSearch(clear = false) {
-  inlineSearchOpen.value = false;
-  if (clear) inlineQuery.value = '';
-}
-function onInlineSearchInput(e: Event) {
-  inlineQuery.value = (e.target as HTMLInputElement).value;
-  inlineSearchOpen.value = true;
-}
-function moveInlineSelection(delta: number) {
-  const n = inlineResults.value.length;
-  if (n === 0) return;
-  inlineSelected.value = (inlineSelected.value + delta + n) % n;
-}
-function openInlineResult(path: string) {
-  inlineSearchOpen.value = false;
-  inlineSelected.value = 0;
-  inlineQuery.value = '';
-  const existing = tabs.tabs.find((tb) => tb.filePath && samePath(tb.filePath, path));
-  if (existing) {
-    tabs.activate(existing.id);
-    return;
-  }
-  void files.openPath(path, { bypassNewWindow: true });
-}
-function onInlineSearchKey(e: KeyboardEvent) {
-  if (e.isComposing || e.keyCode === 229) return;
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    e.stopPropagation();
-    closeInlineSearch(true);
-    inlineInputRef.value?.blur();
-  } else if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    moveInlineSelection(1);
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    moveInlineSelection(-1);
-  } else if (e.key === 'Enter') {
-    e.preventDefault();
-    const path = inlineResults.value[inlineSelected.value];
-    if (path) openInlineResult(path);
-  }
-}
-function onInlineSearchOutsidePointer(e: Event) {
-  if (!inlineSearchOpen.value) return;
-  const wrap = inlineSearchWrap.value;
-  if (wrap && e.target instanceof Node && wrap.contains(e.target)) return;
-  inlineSearchOpen.value = false;
-}
-
 // ── nav rows ────────────────────────────────────────────────────────────────
 /** 今天 reads as selected while today's note is the open document. */
 const todayActive = computed(() => {
