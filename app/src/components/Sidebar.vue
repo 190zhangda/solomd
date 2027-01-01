@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
-      <div v-else class="sb__empty">
+      <div v-if="!hasFolder" class="sb__empty">
         <div class="sb__empty-title">{{ t('sidebar.emptyTitle') }}</div>
         <p class="sb__empty-body">{{ t('sidebar.emptyBody') }}</p>
         <button class="sb__primary" type="button" @click="openFolder">
