@@ -133,17 +133,6 @@ function inlineDirname(path: string): string {
   const at = key.lastIndexOf('/');
   return at > 0 ? path.slice(0, at).replace(/\\/g, '/') : '';
 }
-function openInlineSearch() {
-  if (phone.value) {
-    emit('open-quick-switcher');
-    return;
-  }
-  inlineSearchOpen.value = true;
-  void nextTick(() => {
-    inlineInputRef.value?.focus();
-    inlineInputRef.value?.select();
-  });
-}
 function closeInlineSearch(clear = false) {
   inlineSearchOpen.value = false;
   if (clear) inlineQuery.value = '';

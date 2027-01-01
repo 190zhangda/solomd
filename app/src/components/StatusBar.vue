@@ -131,7 +131,7 @@ onBeforeUnmount(() => {
       <button class="status-bar__icon-btn" type="button" title="切换浅色/深色" @click="settings.toggleTheme()">
         <Icon name="moon" :size="18" />
       </button>
-      <button class="status-bar__icon-btn" type="button" title="同步" @click="settings.viewMode = 'live'">
+      <button class="status-bar__icon-btn" type="button" title="同步" @click="settings.viewMode = 'liveEdit'">
         <Icon name="sync" :size="18" />
       </button>
       <button class="status-bar__icon-btn" type="button" title="预览" @click="settings.viewMode = 'preview'">
