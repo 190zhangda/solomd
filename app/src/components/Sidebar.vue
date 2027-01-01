@@ -69,6 +69,7 @@ const { t } = useI18n();
 // 侧边栏 Tab 切换：文件 / 标签 / 搜索 / 最近文件
 type SidebarTab = 'files' | 'tags' | 'search' | 'recent';
 const activeTab = ref<SidebarTab>('files');
+const sidebarTabs: SidebarTab[] = ['files', 'tags', 'search', 'recent'];
 
 const hasFolder = computed(() => !!workspace.currentFolder);
 
@@ -585,7 +586,7 @@ onBeforeUnmount(() => {
     <!-- 侧边栏 Tab 切换栏：文件 / 标签 / 搜索 / 最近文件 -->
     <div v-if="!phone && !props.macInset" class="sb__tabs">
       <button
-        v-for="tab in (['files', 'tags', 'search', 'recent'] as SidebarTab[])"
+        v-for="tab in sidebarTabs"
         :key="tab"
         type="button"
         class="sb__tab"
