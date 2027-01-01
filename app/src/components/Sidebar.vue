@@ -30,10 +30,7 @@ import { useInbox } from '../composables/useInbox';
 import { useInboxView } from '../composables/useInboxView';
 import { useDailyNotes } from '../composables/useDailyNotes';
 import { useGitQuickActions } from '../composables/useGitQuickActions';
-import { useRecentEditsStore } from '../stores/recentEdits';
-import { shortcutLabel } from '../lib/keybindings';
-import { samePath } from '../lib/path-key';
-import { isMobile, usesCommandKey } from '../lib/platform';
+import { isMobile } from '../lib/platform';
 import { isSafPath, safRecoverVaultForPath } from '../lib/saf-fs';
 import { parentDirOf } from '../lib/new-file-target';
 import { useI18n } from '../i18n';
@@ -87,47 +84,9 @@ watch(
   { immediate: true },
 );
 
-// ── search field ────────────────────────────────────────────────────────────
-// The chord that works right now (#180): read from the user's bindings.
-const switcherChord = computed(
-  () => shortcutLabel('quickSwitcher.open', settings.keybindings, usesCommandKey()) || '',
-);
+// ── search field removed (switched to Tab-based search) ──────────────────
 
-// #885 — inline search in the sidebar: click the field, type in place, and
-// pick from a dropdown of filtered workspace notes (Ctrl+P still opens the
-// centered quick-switcher dialog).
-const recentEdits = useRecentEditsStore();
-const INLINE_SEARCH_LIMIT = 30;
-const inlineSearchOpen = ref(false);
-const inlineQuery = ref('');
-const inlineSelected = ref(0);
-const inlineInputRef = ref<HTMLInputElement | null>(null);
-const inlineSearchWrap = ref<HTMLElement | null>(null);
 
-const inlineResults = computed<string[]>(() => {
-  const openTabPaths = tabs.tabs
-    .map((tb) => tb.filePath)
-    .filter((p): p is string => !!p);
-  const extra = [...openTabPaths, ...idx.entries.map((e) => e.path)];
-  return recentEdits
-    .topN(INLINE_SEARCH_LIMIT, inlineQuery.value, workspace.recentFiles, extra)
-    .slice(0, INLINE_SEARCH_LIMIT);
-});
-watch(inlineResults, () => {
-  inlineSelected.value = 0;
-});
-watch(
-  () => workspace.currentFolder,
-  () => {
-    inlineQuery.value = '';
-    inlineSearchOpen.value = false;
-  },
-);
-
-function inlineBasename(path: string): string {
-  const parts = path.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] ?? path;
-}
 function inlineDirname(path: string): string {
   const key = path.replace(/\\/g, '/');
   const at = key.lastIndexOf('/');
@@ -449,7 +408,6 @@ onMounted(() => {
   window.addEventListener('contextmenu', onWindowPointerDown, true);
   window.addEventListener('keydown', onWindowKey);
   window.addEventListener('solomd:close-menus', onGlobalCloseMenus);
-  window.addEventListener('pointerdown', onInlineSearchOutsidePointer, true);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('click', onWindowClick);
@@ -457,7 +415,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('contextmenu', onWindowPointerDown, true);
   window.removeEventListener('keydown', onWindowKey);
   window.removeEventListener('solomd:close-menus', onGlobalCloseMenus);
-  window.removeEventListener('pointerdown', onInlineSearchOutsidePointer, true);
 });
 </script>
 
@@ -499,74 +456,6 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 搜索已移除，改为 Tab 切换 -->
-
-    <div
-        v-else
-        class="sb__search-field"
-        :class="{ 'sb__search-field--open': inlineSearchOpen }"
-      >
-        <Icon name="search" :size="14" class="sb__search-icon" />
-        <input
-          ref="inlineInputRef"
-          class="sb__search-input"
-          type="text"
-          :value="inlineQuery"
-          :placeholder="t('sidebar.search')"
-          :aria-label="t('sidebar.search')"
-          spellcheck="false"
-          autocomplete="off"
-          @input="onInlineSearchInput"
-          @keydown="onInlineSearchKey"
-          @focus="inlineSearchOpen = true"
-        />
-        <kbd v-if="switcherChord && !inlineQuery && (props.macInset || settings.fileTreeWidth >= 220)" class="sb__chord">{{ switcherChord }}</kbd>
-      </div>
-      <button
-        v-if="!phone && !props.macInset && !settings.showSidebarFooterSettings"
-        class="sb__icon-btn sb__collapse-inline"
-        type="button"
-        :title="t('sidebar.settings')"
-        :aria-label="t('sidebar.settings')"
-        @click="emit('open-settings')"
-      >
-        <Icon name="settings" :size="15" />
-      </button>
-      <button
-        v-if="!phone && !props.macInset"
-        class="sb__icon-btn sb__collapse-inline"
-        type="button"
-        :title="t('sidebar.collapse')"
-        :aria-label="t('sidebar.collapse')"
-        @click="emit('toggle')"
-      >
-        <Icon name="sidebar" :size="16" />
-      </button>
-      <div
-        v-if="inlineSearchOpen && !phone"
-        class="sb__search-drop"
-        role="listbox"
-        :aria-label="t('sidebar.search')"
-      >
-        <button
-          v-for="(path, i) in inlineResults"
-          :key="path"
-          type="button"
-          class="sb__search-item"
-          :class="{ 'sb__search-item--active': i === inlineSelected }"
-          role="option"
-          :aria-selected="i === inlineSelected"
-          :title="path"
-          @mouseenter="inlineSelected = i"
-          @click="openInlineResult(path)"
-        >
-          <span class="sb__search-item-name">{{ inlineBasename(path) }}</span>
-          <span v-if="inlineDirname(path)" class="sb__search-item-path">{{ inlineDirname(path) }}</span>
-        </button>
-        <div v-if="inlineResults.length === 0" class="sb__search-empty">
-          {{ inlineQuery.trim() ? t('quickSwitcher.noMatch') : t('quickSwitcher.empty') }}
-        </div>
-      </div>
-    </div>
 
     <!-- 侧边栏 Tab 切换栏：文件 / 标签 / 搜索 / 最近文件 -->
     <div v-if="!phone && !props.macInset" class="sb__tabs">
