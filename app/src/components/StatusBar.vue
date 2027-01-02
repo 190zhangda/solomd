@@ -64,17 +64,6 @@ function stopTimer() {
   }
 }
 
-const readingTime = computed(() => {
-  const s = elapsedSeconds.value;
-  if (s < 60) return `${s} 秒`;
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  if (m < 60) return sec > 0 ? `${m} 分 ${sec} 秒` : `${m} 分钟`;
-  const h = Math.floor(m / 60);
-  const mm = m % 60;
-  return mm > 0 ? `${h} 时 ${mm} 分` : `${h} 时`;
-});
-
 // 时间显示格式切换（点击时间文字循环切换）
 type TimeFormat = 'full' | 'min-sec' | 'sec-only' | 'min-only' | 'hour-min';
 const timeFormat = ref<TimeFormat>('full');
