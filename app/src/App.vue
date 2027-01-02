@@ -197,6 +197,33 @@ const { t } = useI18n();
 
 const cursorLine = ref(1);
 const cursorCol = ref(1);
+
+// 大纲条：标题层级指示条
+const headingItems = computed(() => {
+  const tab = tabs.activeTab;
+  if (!tab || tab.language !== 'markdown') return [];
+  const content = tab.content;
+  const lines = content.split('\n');
+  const headings: { line: number; topPct: number; level: number }[] = [];
+  let charCount = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(#{1,6})\s+/);
+    if (m) {
+      headings.push({ line: i + 1, topPct: content.length > 0 ? (charCount / content.length) * 100 : 0, level: m[1].length });
+    }
+    charCount += lines[i].length + 1;
+  }
+  return headings;
+});
+const activeHeadingIndex = computed(() => {
+  const line = cursorLine.value;
+  let idx = -1;
+  for (let i = 0; i < headingItems.value.length; i++) {
+    if (headingItems.value[i].line <= line) idx = i;
+    else break;
+  }
+  return idx;
+});
 // #350 — in preview mode the outline follows the reading position (the
 // block at the top of the focused pane's preview) instead of the editor
 // cursor, which doesn't move while reading. Null until the preview reports.
@@ -3049,7 +3076,7 @@ const effectiveRightTab = computed(() => {
 });
 const renderedRsPanes = computed(() => {
   const panes = visibleRsPanes.value;
-  if (settings.rightSidebarLayout !== 'tabs') return panes;
+  // 强制 Tab 模式：始终只显示当前激活的 pane
   const active = effectiveRightTab.value;
   return active ? panes.filter((p) => p.id === active) : panes.slice(0, 1);
 });
@@ -3441,6 +3468,16 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           </div>
         </aside>
         <div class="content">
+          <!-- 大纲条：标题层级指示条 -->
+          <div v-if="settings.showLineNumbers && !basesOpen && !inboxViewOpen && !typeLensOpen && !viewPaneVisible" class="heading-indicator" :aria-hidden="true">
+            <div
+              v-for="(item, i) in headingItems"
+              :key="item.line"
+              class="heading-indicator__bar"
+              :class="{ 'heading-indicator__bar--active': i === activeHeadingIndex }"
+              :style="{ top: (item.topPct) + '%' }"
+            />
+          </div>
           <BasesView v-if="basesOpen" />
           <InboxView v-else-if="inboxViewOpen" />
           <TypeLensView v-else-if="typeLensOpen" :type-name="typeLensName" />
@@ -3451,8 +3488,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
         <!-- 右侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
         <div v-if="settings.outlineSide !== 'left'" class="sidebar-wrap sidebar-wrap--right" :class="{ 'sidebar-wrap--collapsed': !showRightSidebar }" @contextmenu.prevent="openSidebarCtx">
         <aside
-          class="side-sidebar side-sidebar--right"
-          :class="{ 'side-sidebar--tabbed': settings.rightSidebarLayout === 'tabs' }"
+          class="side-sidebar side-sidebar--right side-sidebar--tabbed"
           :style="sideSidebarStyle"
           @contextmenu.prevent="openSidebarCtx"
         >
@@ -3516,7 +3552,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
             </div>
           </template>
           </div>
-          <div v-if="settings.rightSidebarLayout === 'tabs'" class="side-sidebar__rail side-sidebar__rail--right">
+          <div class="side-sidebar__rail side-sidebar__rail--right">
             <button
               v-for="p in visibleRsPanes"
               :key="p.id"
@@ -3969,7 +4005,32 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   left: 0;
 }
 .app--narrow .side-sidebar--right {
-  right: 0;
+  width: 100% !important;
+}
+/* 大纲条：标题层级指示条 */
+.heading-indicator {
+  position: absolute;
+  left: 40px;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  z-index: 5;
+  pointer-events: none;
+}
+.heading-indicator__bar {
+  position: absolute;
+  left: 4px;
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-faint, #d1d5db);
+  opacity: 0.5;
+}
+.heading-indicator__bar--active {
+  background: var(--accent, #4d8dff);
+  opacity: 1;
+  height: 4px;
+  width: 24px;
 }
 .app--narrow .side-sidebar--left {
   left: 0;
