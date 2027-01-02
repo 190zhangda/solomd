@@ -396,6 +396,14 @@ function toggleLeftSidebarTab(key: 'files' | 'tags' | 'search' | 'recent') {
   leftSidebarTabSettings.value[key] = !leftSidebarTabSettings.value[key];
 }
 
+// 大纲条右键菜单
+const gutterCtx = ref<{ x: number; y: number } | null>(null);
+function openGutterCtx(e: MouseEvent) {
+  e.preventDefault();
+  gutterCtx.value = { x: e.clientX, y: e.clientY };
+}
+function closeGutterCtx() { gutterCtx.value = null; }
+
 function rsPaneSnapshot() {
   return {
     showBacklinks: settings.showBacklinks,
@@ -3468,8 +3476,8 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           </div>
         </aside>
         <div class="content">
-          <!-- 大纲条：标题层级指示条 -->
-          <div v-if="settings.showLineNumbers && !basesOpen && !inboxViewOpen && !typeLensOpen && !viewPaneVisible" class="heading-indicator" :aria-hidden="true">
+          <!-- 大纲条：标题层级指示条（独立于行号显示） -->
+          <div v-if="!basesOpen && !inboxViewOpen && !typeLensOpen && !viewPaneVisible" class="heading-indicator" :aria-hidden="true" @contextmenu.prevent="openGutterCtx">
             <div
               v-for="(item, i) in headingItems"
               :key="item.line"
@@ -3688,6 +3696,27 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           </label>
         </div>
         <div v-if="leftSidebarCtx" class="sidebar-ctx__backdrop" @click="closeLeftSidebarCtx" @contextmenu.prevent="closeLeftSidebarCtx" />
+      </Teleport>
+
+      <!-- 大纲条右键菜单 -->
+      <Teleport to="body">
+        <div
+          v-if="gutterCtx"
+          class="sidebar-ctx"
+          :style="{ left: gutterCtx.x + 'px', top: gutterCtx.y + 'px' }"
+          @click.stop
+          @contextmenu.prevent="closeGutterCtx"
+        >
+          <label class="sidebar-ctx__item" @click="settings.showLineNumbers = !settings.showLineNumbers; closeGutterCtx()">
+            <span class="sidebar-ctx__check">{{ settings.showLineNumbers ? '✓' : '' }}</span>
+            <span>显示行号</span>
+          </label>
+          <label class="sidebar-ctx__item" @click="closeGutterCtx()">
+            <span class="sidebar-ctx__check"></span>
+            <span>关闭</span>
+          </label>
+        </div>
+        <div v-if="gutterCtx" class="sidebar-ctx__backdrop" @click="closeGutterCtx" @contextmenu.prevent="closeGutterCtx" />
       </Teleport>
 
     <AIRewriteOverlay
@@ -4007,30 +4036,75 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
 .app--narrow .side-sidebar--right {
   width: 100% !important;
 }
-/* 大纲条：标题层级指示条 */
+/* 大纲条：标题层级指示条（独立于行号） */
 .heading-indicator {
   position: absolute;
-  left: 40px;
+  left: 0;
   top: 0;
   bottom: 0;
-  width: 36px;
+  width: 32px;
   z-index: 5;
-  pointer-events: none;
+  pointer-events: auto;
 }
 .heading-indicator__bar {
   position: absolute;
-  left: 4px;
-  width: 20px;
-  height: 3px;
-  border-radius: 2px;
+  left: 6px;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
   background: var(--text-faint, #d1d5db);
-  opacity: 0.5;
+  opacity: 0.4;
+  transition: all var(--dur-fast) var(--ease);
 }
 .heading-indicator__bar--active {
   background: var(--accent, #4d8dff);
   opacity: 1;
-  height: 4px;
-  width: 24px;
+  height: 3px;
+  width: 20px;
+}
+/* morz 风格正文区：固定宽度居中 */
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+.content > * {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+/* 行号样式：缩小+浅灰色 */
+.cm-gutters {
+  font-size: 11px !important;
+  color: var(--text-faint, #adb5bd) !important;
+  background: transparent !important;
+  border: none !important;
+  padding-right: 8px !important;
+}
+.cm-gutters .cm-gutterElement {
+  font-size: 11px !important;
+  color: var(--text-faint, #adb5bd) !important;
+  padding: 0 4px !important;
+}
+/* 右侧侧边栏胶囊式 Tab 导航 */
+.side-sidebar--tabbed .side-sidebar__rail {
+  background: var(--fill-1, rgba(0,0,0,0.04));
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.side-sidebar--tabbed .side-sidebar__tab {
+  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+}
+.side-sidebar--tabbed .side-sidebar__tab.is-active {
+  background: var(--bg, #fff);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
 }
 .app--narrow .side-sidebar--left {
   left: 0;
