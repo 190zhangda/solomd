@@ -2176,8 +2176,8 @@ onBeforeUnmount(() => {
   height: var(--header-h);
   flex-shrink: 0;
   padding: 0 10px 0 12px;
-  background: var(--bg);
-  border-bottom: var(--bd-hair);
+  background: transparent;
+  border-bottom: 0;
   user-select: none;
   -webkit-user-select: none;
 }

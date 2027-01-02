@@ -3465,6 +3465,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
               :class="[
                 'rs-pane-host',
                 `rs-pane-host--${p.id}`,
+                { 'rs-pane-host--active': settings.rightSidebarLayout === 'tabs' && effectiveRightTab === p.id },
                 draggingPaneId === p.id ? 'rs-pane-host--dragging' : '',
                 dragOverPaneId === p.id ? 'rs-pane-host--drop-target' : '',
               ]"
@@ -3915,6 +3916,10 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-elev, var(--bg));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .workspace {
   flex: 1;
@@ -4236,6 +4241,10 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   width: 100%;
   display: flex;
   flex-direction: column;
+}
+/* Tab 模式：只显示当前激活的 pane */
+.side-sidebar--tabbed .rs-pane-host:not(.rs-pane-host--active) {
+  display: none !important;
 }
 /* Agent Panel needs vertical room — chat scrollback, tool-call cards,
    compose box. Give it 4× the share Outline/Backlinks/Tags/History get

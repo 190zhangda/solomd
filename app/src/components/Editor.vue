@@ -6085,6 +6085,8 @@ const fontSizeTheme = (
       backgroundColor: 'transparent',
       border: 'none',
       color: 'var(--text-faint)',
+      display: 'flex',
+      minWidth: '3em',
     },
     '.cm-activeLine': { backgroundColor: 'transparent' },
     '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--accent)' },
