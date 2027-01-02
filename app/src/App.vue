@@ -3430,8 +3430,10 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           <TileRoot v-else :node="tiles.root" @cursor="onCursor" @selection="onSelection" />
           <StatsPill v-if="!basesOpen && !inboxViewOpen && !typeLensOpen && !viewPaneVisible && settings.showWritingStats" :line="cursorLine" :col="cursorCol" :selection-text="selectionText" />
         </div>
+        <!-- 右侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
+        <div v-if="settings.outlineSide !== 'left'" class="sidebar-wrap sidebar-wrap--right" :class="{ 'sidebar-wrap--collapsed': !showRightSidebar }">
         <aside
-          v-if="showRightSidebar && settings.outlineSide !== 'left'"
+          v-if="showRightSidebar"
           class="side-sidebar side-sidebar--right"
           :class="{ 'side-sidebar--tabbed': settings.rightSidebarLayout === 'tabs' }"
           :style="sideSidebarStyle"
@@ -3520,6 +3522,8 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
             </button>
           </div>
         </aside>
+        </div>
+        <!-- /右侧边栏容器 -->
       </div>
         </div>
       </div>
@@ -3964,6 +3968,43 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   display: none;
 }
 .sidebar-wrap--collapsed:hover .left-stack {
+  display: flex;
+}
+/* 右侧边栏悬浮触发 */
+.sidebar-wrap--right {
+  flex: 0 0 auto;
+  min-height: 0;
+  display: flex;
+  background: var(--bg-sidebar, var(--bg));
+}
+.sidebar-wrap--right.sidebar-wrap--collapsed {
+  width: 6px;
+  min-width: 6px;
+  flex: 0 0 6px;
+  position: relative;
+  overflow: visible;
+}
+.sidebar-wrap--right.sidebar-wrap--collapsed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+  z-index: 50;
+  cursor: pointer;
+}
+.sidebar-wrap--right.sidebar-wrap--collapsed:hover {
+  width: 260px;
+  min-width: 260px;
+  flex: 0 0 260px;
+  z-index: 100;
+  box-shadow: var(--sh-2);
+}
+.sidebar-wrap--right.sidebar-wrap--collapsed .side-sidebar {
+  display: none;
+}
+.sidebar-wrap--right.sidebar-wrap--collapsed:hover .side-sidebar {
   display: flex;
 }.left-stack > :deep(.ftree) {
   flex: 1 1 auto;

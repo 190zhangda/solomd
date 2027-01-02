@@ -75,6 +75,52 @@ const readingTime = computed(() => {
   return mm > 0 ? `${h} 时 ${mm} 分` : `${h} 时`;
 });
 
+// 时间显示格式切换（点击时间文字循环切换）
+type TimeFormat = 'full' | 'min-sec' | 'sec-only' | 'min-only' | 'hour-min';
+const timeFormat = ref<TimeFormat>('full');
+const timeFormats: { value: TimeFormat; label: string }[] = [
+  { value: 'full', label: '完整' },
+  { value: 'min-sec', label: '分秒' },
+  { value: 'sec-only', label: '仅秒' },
+  { value: 'min-only', label: '仅分' },
+  { value: 'hour-min', label: '时分' },
+];
+function cycleTimeFormat() {
+  const idx = timeFormats.findIndex((f) => f.value === timeFormat.value);
+  timeFormat.value = timeFormats[(idx + 1) % timeFormats.length].value;
+}
+
+const displayTime = computed(() => {
+  const s = elapsedSeconds.value;
+  switch (timeFormat.value) {
+    case 'sec-only':
+      return `${s} 秒`;
+    case 'min-only': {
+      const m = Math.floor(s / 60);
+      return m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 时 ${m % 60} 分`;
+    }
+    case 'min-sec': {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return m < 60 ? (sec > 0 ? `${m} 分 ${sec} 秒` : `${m} 分钟`) : `${Math.floor(m / 60)} 时 ${m % 60} 分`;
+    }
+    case 'hour-min': {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return m > 0 ? `${h} 时 ${m} 分` : `${h} 时`;
+    }
+    default: {
+      if (s < 60) return `${s} 秒`;
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      if (m < 60) return sec > 0 ? `${m} 分 ${sec} 秒` : `${m} 分钟`;
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      return mm > 0 ? `${h} 时 ${mm} 分` : `${h} 时`;
+    }
+  }
+});
+
 const progressLabel = computed(() => `${scrollProgress.value}%`);
 
 // 排版面板选项
@@ -173,7 +219,9 @@ watch(() => tabs.activeTab?.id, () => {
       <button class="status-bar__typography-btn" type="button" title="排版面板" @click="toggleTypographyPanel">
         T
       </button>
-      <span class="status-bar__info">{{ progressLabel }} · {{ readingTime }}</span>
+      <button class="status-bar__info status-bar__time-btn" type="button" title="点击切换时间格式" @click="cycleTimeFormat">
+        {{ progressLabel }} · {{ displayTime }}
+      </button>
     </div>
 
     <!-- 排版面板浮层 -->
@@ -307,6 +355,19 @@ watch(() => tabs.activeTab?.id, () => {
   padding: 0 6px;
   color: var(--text-2);
   white-space: nowrap;
+}
+.status-bar__time-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.status-bar__time-btn:hover {
+  background: var(--fill-1);
+  color: var(--text);
 }
 .status-bar__typography-btn {
   display: inline-flex;

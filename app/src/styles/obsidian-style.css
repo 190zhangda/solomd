@@ -39,7 +39,14 @@
 }
 
 /* Dark counterpart — the same geometry over SoloMD's dark surfaces. */
-:root[data-ui="obsidian"][data-theme="dark"] {
+:root[data-ui="obsidian"][data-theme="dark"],
+:root[data-ui="obsidian"][data-theme="qingyu-dark"],
+:root[data-ui="obsidian"][data-theme="qingyu"][data-color-mode="dark"],
+:root[data-ui="obsidian"][data-theme="wallpaper-dark"],
+:root[data-ui="obsidian"][data-theme="nord"],
+:root[data-ui="obsidian"][data-theme="solarized-dark"],
+:root[data-ui="obsidian"][data-theme="monokai"],
+:root[data-ui="obsidian"][data-theme="dracula"] {
   --obs-canvas: #17181a;
   --obs-panel: #202225;
   --obs-border: #33363b;
