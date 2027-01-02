@@ -413,9 +413,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey));
       <span class="outline__statusbar-prefix">g</span><span class="outline__statusbar-buf">{{ lineBuffer || '_' }}</span>
       <span class="outline__statusbar-hint">{{ t('outline.hint') }}</span>
     </div>
-    <div v-else-if="visibleItems.length" class="outline__statusbar outline__statusbar--idle">
-      <span class="outline__statusbar-hint">{{ settings.outlineMarker === 'none' ? t('outline.jumpLineOnly') : (settings.outlineMarker === 'number' ? t('outline.jumpByNumber') : t('outline.jumpByLetter')) }}</span>
-    </div>
   </aside>
 </template>
 

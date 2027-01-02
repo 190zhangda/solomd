@@ -5228,10 +5228,29 @@ function onEditorMouseDownCapture(event: MouseEvent) {
   }
 }
 
+// 大纲列右键菜单
+const gutterMenuOpen = ref(false);
+const gutterMenuX = ref(0);
+const gutterMenuY = ref(0);
+function showGutterContextMenu(x: number, y: number) {
+  gutterMenuX.value = x;
+  gutterMenuY.value = y;
+  gutterMenuOpen.value = true;
+}
+function closeGutterMenu() {
+  gutterMenuOpen.value = false;
+}
+
 async function onEditorContextMenu(event: MouseEvent) {
   const pointer = (event as PointerEvent).pointerType;
   if (pointer === 'touch' || pointer === 'pen' || isAndroid() || isIOS()) return;
   const target = event.target instanceof Element ? event.target : null;
+  // 大纲列右键菜单
+  if (target?.closest('.cm-gutters')) {
+    event.preventDefault();
+    showGutterContextMenu(event.clientX, event.clientY);
+    return;
+  }
   const img = target?.closest('img');
   const clickedImage = img instanceof HTMLImageElement && img.src ? img : null;
   // Windows always uses our menu (#210). On macOS/Linux we keep the native
@@ -10097,6 +10116,27 @@ const cls = computed(() => ({
       @close="clearEditorCtxState()"
     />
   </Teleport>
+
+  <!-- 大纲列右键菜单 -->
+  <Teleport to="body">
+    <div
+      v-if="gutterMenuOpen"
+      class="gutter-ctx"
+      :style="{ left: gutterMenuX + 'px', top: gutterMenuY + 'px' }"
+      @click.stop
+      @contextmenu.prevent="closeGutterMenu"
+    >
+      <button class="gutter-ctx__item" type="button" @click="settings.showLineNumbers = !settings.showLineNumbers; closeGutterMenu()">
+        <span>{{ settings.showLineNumbers ? '✓' : '' }}</span>
+        <span>显示行号</span>
+      </button>
+      <button class="gutter-ctx__item" type="button" @click="closeGutterMenu()">
+        <span></span>
+        <span>关闭</span>
+      </button>
+    </div>
+    <div v-if="gutterMenuOpen" class="gutter-ctx__backdrop" @click="closeGutterMenu()" @contextmenu.prevent="closeGutterMenu()" />
+  </Teleport>
 </template>
 
 <style scoped>
@@ -11314,5 +11354,39 @@ const cls = computed(() => ({
 .cm-collapse-blank-lines :deep(.cm-live-edit .cm-content > .cm-line:not(.cm-md-fenced-line):not(:has(> br:only-child)):has(+ .cm-line:not(.cm-activeLine):not(.cm-md-fenced-line):has(> br:only-child))) {
   padding-bottom: calc(var(--paragraph-spacing, 0.9em) * 0.45);
   --cm-line-para-pad: calc(var(--paragraph-spacing, 0.9em) * 0.45);
+}
+
+/* 大纲列右键菜单 */
+.gutter-ctx {
+  position: fixed;
+  z-index: var(--z-popover, 1000);
+  background: var(--bg, #fff);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  box-shadow: var(--sh-2);
+  padding: 4px;
+  min-width: 140px;
+}
+.gutter-ctx__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 4px;
+  text-align: left;
+}
+.gutter-ctx__item:hover {
+  background: var(--fill-1);
+}
+.gutter-ctx__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover, 999);
 }
 </style>

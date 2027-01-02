@@ -3433,7 +3433,6 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
         <!-- 右侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
         <div v-if="settings.outlineSide !== 'left'" class="sidebar-wrap sidebar-wrap--right" :class="{ 'sidebar-wrap--collapsed': !showRightSidebar }">
         <aside
-          v-if="showRightSidebar"
           class="side-sidebar side-sidebar--right"
           :class="{ 'side-sidebar--tabbed': settings.rightSidebarLayout === 'tabs' }"
           :style="sideSidebarStyle"
@@ -3806,6 +3805,27 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   display: flex;
   min-height: 0;
   position: relative;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg, #f3f4f6);
+}
+/* morz 风格：面板为圆角卡片，间距由背景色填充 */
+.sidebar-wrap,
+.main-col {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sidebar-wrap {
+  background: var(--bg-sidebar, var(--bg));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.main-col {
+  background: var(--bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.sidebar-wrap--right {
+  background: var(--bg-sidebar, var(--bg));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .layout-debug {
   position: fixed;
@@ -4085,10 +4105,10 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   opacity: 1;
 }
 .side-sidebar--left {
-  border-right: var(--bd-hair);
+  border-right: none;
 }
 .side-sidebar--right {
-  border-left: var(--bd-hair);
+  border-left: none;
 }
 /* Drag handle for live-resize. Sits on the inner edge of the sidebar
    (right edge of left sidebar, left edge of right sidebar) as a 5px
