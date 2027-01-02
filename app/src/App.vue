@@ -3307,7 +3307,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           <PhoneTabBar @open-settings="openSettingsAt()" />
         </div>
         <!-- 侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
-        <div v-if="!isNarrow" class="sidebar-wrap" :class="{ 'sidebar-wrap--collapsed': !settings.showFileTree }">
+        <div v-if="!isNarrow" class="sidebar-wrap" :class="{ 'sidebar-wrap--collapsed': !settings.showFileTree }" @contextmenu.prevent="openSidebarCtx">
           <Sidebar
             class="left-stack"
             :mac-inset="macTitleBar"
@@ -3431,7 +3431,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           <StatsPill v-if="!basesOpen && !inboxViewOpen && !typeLensOpen && !viewPaneVisible && settings.showWritingStats" :line="cursorLine" :col="cursorCol" :selection-text="selectionText" />
         </div>
         <!-- 右侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
-        <div v-if="settings.outlineSide !== 'left'" class="sidebar-wrap sidebar-wrap--right" :class="{ 'sidebar-wrap--collapsed': !showRightSidebar }">
+        <div v-if="settings.outlineSide !== 'left'" class="sidebar-wrap sidebar-wrap--right" :class="{ 'sidebar-wrap--collapsed': !showRightSidebar }" @contextmenu.prevent="openSidebarCtx">
         <aside
           class="side-sidebar side-sidebar--right"
           :class="{ 'side-sidebar--tabbed': settings.rightSidebarLayout === 'tabs' }"
@@ -3820,7 +3820,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .main-col {
-  background: var(--bg);
+  background: var(--bg-elev, var(--bg));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .sidebar-wrap--right {
