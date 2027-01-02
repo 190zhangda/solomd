@@ -430,18 +430,40 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey));
   gap: 2px;
   padding-left: var(--outline-pl, 4px);
   padding-right: 6px;
+  padding-top: 3px;
+  padding-bottom: 3px;
   color: var(--text-2);
+  border-radius: 4px;
+  position: relative;
+  transition: background var(--dur-fast) var(--ease);
+}
+.outline__item:hover {
+  background: var(--fill-1);
 }
 .outline__item--h1,
 .outline__item--h2 {
   color: var(--text);
+  font-weight: 500;
 }
 .outline__item--active {
-  font-weight: 500;
+  background: var(--fill-2);
+  font-weight: 600;
+  color: var(--text);
 }
 .outline__item--dragover {
   outline: 1px dashed var(--accent, #ff9f40);
   background: var(--fill-1);
+}
+/* morz 风格：子项左侧引导线 */
+.outline__item:not(.outline__item--h1):not(.outline__item--h2)::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--outline-pl, 4px) - 8px);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--hairline);
+  pointer-events: none;
 }
 .outline__twisty {
   flex: 0 0 16px;

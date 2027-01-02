@@ -1063,6 +1063,7 @@ mark.ps-mark.ps-mark--current {
   color: var(--text, #333);
   min-width: 0;
   word-break: break-word;
+  font-weight: 400;
 }
 .cm-frontmatter-card__value--editable {
   outline: none;
@@ -1071,6 +1072,7 @@ mark.ps-mark.ps-mark--current {
   padding: 1px 4px;
   margin: -1px -4px;
   transition: background 0.15s;
+  color: var(--text, #333);
 }
 .cm-frontmatter-card__value--editable:hover {
   background: var(--bg-hover);
@@ -1078,6 +1080,7 @@ mark.ps-mark.ps-mark--current {
 .cm-frontmatter-card__value--editable:focus {
   background: var(--bg-active);
   box-shadow: 0 0 0 2px var(--accent-soft);
+  color: var(--text, #333);
 }
 .cm-frontmatter-card__err {
   font-size: 12px;

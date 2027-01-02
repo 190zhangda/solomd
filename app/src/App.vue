@@ -3934,6 +3934,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   flex: 0 0 auto;
   min-height: 0;
   display: flex;
+  background: var(--bg-sidebar, var(--bg));
 }
 .sidebar-wrap--collapsed {
   width: 6px;
@@ -3964,8 +3965,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
 }
 .sidebar-wrap--collapsed:hover .left-stack {
   display: flex;
-}
-.left-stack > :deep(.ftree) {
+}.left-stack > :deep(.ftree) {
   flex: 1 1 auto;
   min-height: 0;
   height: auto;

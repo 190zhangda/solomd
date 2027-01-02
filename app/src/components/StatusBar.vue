@@ -3,7 +3,7 @@
  * 底部状态栏 — 字数统计 / 排版面板 / 阅读进度 / 阅读时间
  * 参考 morz 编辑器底部状态栏设计
  */
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useSettingsStore } from '../stores/settings';
 import { useTabsStore } from '../stores/tabs';
 import { cjkWordCount } from '../lib/chinese';
@@ -45,21 +45,34 @@ function onEditorScroll() {
   }
 }
 
-// 总阅读时间（中文 300 字/分钟）
-const totalReadingMinutes = computed(() => {
-  const words = stats.value.total;
-  return Math.max(1, Math.ceil(words / 300));
-});
+// 阅读时间 — 真实计时（从打开文档开始，关闭清空，重开重计）
+const elapsedSeconds = ref(0);
+let timerInterval: ReturnType<typeof setInterval> | null = null;
 
-// 已读时间 = 总时间 × 进度百分比
+function startTimer() {
+  stopTimer();
+  elapsedSeconds.value = 0;
+  timerInterval = setInterval(() => {
+    elapsedSeconds.value++;
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
 const readingTime = computed(() => {
-  const pct = scrollProgress.value / 100;
-  const minutes = Math.round(totalReadingMinutes.value * pct);
-  if (minutes === 0) return '0 分钟';
-  if (minutes < 60) return `${minutes} 分钟`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m > 0 ? `${h} 时 ${m} 分` : `${h} 时`;
+  const s = elapsedSeconds.value;
+  if (s < 60) return `${s} 秒`;
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  if (m < 60) return sec > 0 ? `${m} 分 ${sec} 秒` : `${m} 分钟`;
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return mm > 0 ? `${h} 时 ${mm} 分` : `${h} 时`;
 });
 
 const progressLabel = computed(() => `${scrollProgress.value}%`);
@@ -113,8 +126,11 @@ onMounted(() => {
     }
   });
   observer.observe(document.body, { childList: true, subtree: true });
+  // 开始计时
+  startTimer();
 });
 onBeforeUnmount(() => {
+  stopTimer();
   if (scrollEl) scrollEl.removeEventListener('scroll', onEditorScroll);
   document.documentElement.style.removeProperty('--editor-font-size');
   document.documentElement.style.removeProperty('--editor-line-height');
@@ -122,6 +138,11 @@ onBeforeUnmount(() => {
   document.documentElement.style.removeProperty('--editor-width');
   document.documentElement.style.removeProperty('--editor-first-indent');
   document.documentElement.style.removeProperty('--editor-justify');
+});
+
+// 切换文档时重置计时器
+watch(() => tabs.activeTab?.id, () => {
+  startTimer();
 });
 </script>
 
@@ -152,7 +173,7 @@ onBeforeUnmount(() => {
       <button class="status-bar__typography-btn" type="button" title="排版面板" @click="toggleTypographyPanel">
         T
       </button>
-      <span class="status-bar__info">{{ progressLabel }} · 已读 {{ readingTime }}</span>
+      <span class="status-bar__info">{{ progressLabel }} · {{ readingTime }}</span>
     </div>
 
     <!-- 排版面板浮层 -->
