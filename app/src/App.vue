@@ -3306,15 +3306,17 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           <GlobalSearch v-else class="phone-search" :prefill="searchPrefill" @close="phone.show('home')" />
           <PhoneTabBar @open-settings="openSettingsAt()" />
         </div>
-        <Sidebar
-          v-if="settings.showFileTree && !isNarrow"
-          class="left-stack"
-          :mac-inset="macTitleBar"
-          @toggle="settings.toggleFileTree()"
-          @open-settings="openSettingsAt()"
-          @open-quick-switcher="quickSwitcherOpen = true"
-          @filter-tag="onFilterTag"
-        />
+        <!-- 侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
+        <div v-if="!isNarrow" class="sidebar-wrap" :class="{ 'sidebar-wrap--collapsed': !settings.showFileTree }">
+          <Sidebar
+            class="left-stack"
+            :mac-inset="macTitleBar"
+            @toggle="settings.toggleFileTree()"
+            @open-settings="openSettingsAt()"
+            @open-quick-switcher="quickSwitcherOpen = true"
+            @filter-tag="onFilterTag"
+          />
+        </div>
         <div v-show="!isNarrow || phone.view === 'editor'" class="main-col">
       <Toolbar
         @open-palette="paletteOpen = true"
@@ -3722,7 +3724,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
       </div>
     </div>
     <!-- 底部状态栏：字数统计 / 排版面板 / 阅读进度 / 阅读时间 -->
-    <StatusBar v-if="settings.viewMode !== 'reading'" />
+    <StatusBar v-if="settings.viewMode !== 'reading'" @toggle-sidebar="settings.toggleFileTree()" @open-settings="openSettingsAt()" />
   </div>
 </template>
 
@@ -3926,6 +3928,42 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   flex-direction: column;
   min-height: 0;
   flex: 0 0 auto;
+}
+/* 侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 */
+.sidebar-wrap {
+  flex: 0 0 auto;
+  min-height: 0;
+  display: flex;
+}
+.sidebar-wrap--collapsed {
+  width: 6px;
+  min-width: 6px;
+  flex: 0 0 6px;
+  position: relative;
+  overflow: visible;
+}
+.sidebar-wrap--collapsed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  z-index: 50;
+  cursor: pointer;
+}
+.sidebar-wrap--collapsed:hover {
+  width: 260px;
+  min-width: 260px;
+  flex: 0 0 260px;
+  z-index: 100;
+  box-shadow: var(--sh-2);
+}
+.sidebar-wrap--collapsed .left-stack {
+  display: none;
+}
+.sidebar-wrap--collapsed:hover .left-stack {
+  display: flex;
 }
 .left-stack > :deep(.ftree) {
   flex: 1 1 auto;

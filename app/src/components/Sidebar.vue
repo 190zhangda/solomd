@@ -71,6 +71,38 @@ const sidebarTabs: SidebarTab[] = ['files', 'tags', 'search', 'recent'];
 // 今天/收件箱默认折叠
 const quickLinksCollapsed = ref(true);
 
+// 搜索 Tab
+const searchTabQuery = ref('');
+const searchTabSelected = ref(0);
+const searchTabResults = computed<string[]>(() => {
+  const q = searchTabQuery.value.toLowerCase().trim();
+  if (!q) return [];
+  return idx.entries
+    .filter((e) => e.name.toLowerCase().includes(q) || e.path.toLowerCase().includes(q))
+    .slice(0, 30)
+    .map((e) => e.path);
+});
+function searchTabBasename(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+function searchTabDirname(path: string): string {
+  const key = path.replace(/\\/g, '/');
+  const at = key.lastIndexOf('/');
+  return at > 0 ? path.slice(0, at).replace(/\\/g, '/') : '';
+}
+function openSearchResult(path: string) {
+  const existing = tabs.tabs.find((tb) => tb.filePath && tb.filePath === path);
+  if (existing) { tabs.activate(existing.id); return; }
+  void files.openPath(path, { bypassNewWindow: true });
+}
+function onSearchTabKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') { searchTabQuery.value = ''; }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); searchTabSelected.value = Math.min(searchTabSelected.value + 1, searchTabResults.value.length - 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); searchTabSelected.value = Math.max(searchTabSelected.value - 1, 0); }
+  else if (e.key === 'Enter') { e.preventDefault(); const p = searchTabResults.value[searchTabSelected.value]; if (p) openSearchResult(p); }
+}
+
 const hasFolder = computed(() => !!workspace.currentFolder);
 
 // #620 — Probe git status whenever a folder opens so the main-UI Git quick
@@ -400,7 +432,34 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <!-- 搜索已移除，改为 Tab 切换 -->
+    <!-- 搜索 Tab：点击后显示搜索输入框 -->
+    <div v-if="activeTab === 'search' && !phone && !props.macInset" class="sb__search-tab">
+      <Icon name="search" :size="14" class="sb__search-icon" />
+      <input
+        v-model="searchTabQuery"
+        type="text"
+        :placeholder="settings.language?.startsWith('zh') ? '搜索文件…' : 'Search files…'"
+        :aria-label="settings.language?.startsWith('zh') ? '搜索文件' : 'Search files'"
+        spellcheck="false"
+        autocomplete="off"
+        @keydown="onSearchTabKey"
+      />
+    </div>
+    <div v-if="activeTab === 'search' && !phone && !props.macInset && searchTabResults.length > 0" class="sb__search-drop">
+      <button
+        v-for="(path, i) in searchTabResults"
+        :key="path"
+        type="button"
+        class="sb__search-item"
+        :class="{ 'sb__search-item--active': i === searchTabSelected }"
+        :title="path"
+        @mouseenter="searchTabSelected = i"
+        @click="openSearchResult(path)"
+      >
+        <span class="sb__search-item-name">{{ searchTabBasename(path) }}</span>
+        <span v-if="searchTabDirname(path)" class="sb__search-item-path">{{ searchTabDirname(path) }}</span>
+      </button>
+    </div>
 
     <!-- 侧边栏 Tab 切换栏：文件 / 标签 / 搜索 / 最近文件 -->
     <div v-if="!phone && !props.macInset" class="sb__tabs">
@@ -1685,5 +1744,41 @@ onBeforeUnmount(() => {
 /* 最近文件列表 */
 .sb__recent-list {
   padding: 4px 0;
+}
+
+/* 搜索 Tab */
+.sb__search-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 8px;
+  padding: 4px 8px;
+  background: var(--fill-1);
+  border-radius: 6px;
+}
+.sb__search-tab .sb__search-icon {
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+.sb__search-tab input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.sb__search-tab input::placeholder {
+  color: var(--text-3);
+}
+.sb__search-drop {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 4px 8px;
+  background: var(--bg-pop, var(--bg));
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: var(--sh-2);
 }
 </style>

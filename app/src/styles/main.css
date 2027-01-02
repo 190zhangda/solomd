@@ -149,6 +149,7 @@
   /* v4.6 warm-neutral dark surfaces (plan §2.4) — warm black, not pure #000 */
   --bg: #1c1c1e;
   --bg-elev: #262628;
+  --bg-sidebar: #232325;
   --bg-hover: rgba(255, 255, 255, 0.07);
   --bg-active: rgba(255, 255, 255, 0.11);
   --border: #333336;
@@ -1055,11 +1056,11 @@ mark.ps-mark.ps-mark--current {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-3);
+  color: var(--text-muted, #888);
 }
 .cm-frontmatter-card__val {
   font-size: 12.5px;
-  color: var(--text);
+  color: var(--text, #333);
   min-width: 0;
   word-break: break-word;
 }
@@ -2053,6 +2054,16 @@ body.solomd-printing--dark {
   flex: 0 0 0 !important;
   overflow: hidden;
   position: relative;
+  border-right: none;
+}
+.side-sidebar--collapsed::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 4px;
+  height: 100%;
+  z-index: 50;
 }
 .side-sidebar--collapsed:hover {
   width: 260px !important;
@@ -2060,26 +2071,20 @@ body.solomd-printing--dark {
   flex: 0 0 260px !important;
   z-index: 100;
   box-shadow: var(--sh-2);
+  border-right: 1px solid var(--hairline);
 }
 
-/* ── 快捷入口折叠 ────────────────────────────────────────────────── */
-.sb__quick-links {
-  margin-bottom: 2px;
+/* ── morz 风格大纲面板：紧凑、层级清晰 ───────────────────────────── */
+.side-sidebar .rs-pane-host--outline .outline {
+  font-size: 13px;
+  padding: 8px;
 }
-.sb__quick-toggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
+.side-sidebar .outline__item {
   padding: 4px 8px;
-  border: none;
-  background: transparent;
-  color: var(--text-3);
-  font-size: 11px;
-  cursor: pointer;
   border-radius: 4px;
+  margin: 1px 0;
 }
-.sb__quick-toggle:hover {
+.side-sidebar .outline__item--active {
   background: var(--fill-1);
-  color: var(--text-2);
+  font-weight: 600;
 }

@@ -11,6 +11,7 @@ import Icon from './Icons.vue';
 
 const settings = useSettingsStore();
 const tabs = useTabsStore();
+const emit = defineEmits<{ 'toggle-sidebar': []; 'open-settings': [] }>();
 
 const showTypographyPanel = ref(false);
 
@@ -128,6 +129,9 @@ onBeforeUnmount(() => {
   <footer class="status-bar" :class="{ 'status-bar--panel-open': showTypographyPanel }">
     <!-- 左侧：功能图标 -->
     <div class="status-bar__left">
+      <button class="status-bar__icon-btn" type="button" title="切换侧边栏" @click="emit('toggle-sidebar')">
+        <Icon name="sidebar" :size="18" />
+      </button>
       <button class="status-bar__icon-btn" type="button" title="切换浅色/深色" @click="settings.toggleTheme()">
         <Icon name="moon" :size="18" />
       </button>
@@ -136,6 +140,9 @@ onBeforeUnmount(() => {
       </button>
       <button class="status-bar__icon-btn" type="button" title="预览" @click="settings.viewMode = 'preview'">
         <Icon name="eye" :size="18" />
+      </button>
+      <button class="status-bar__icon-btn" type="button" title="设置" @click="emit('open-settings')">
+        <Icon name="settings" :size="18" />
       </button>
     </div>
 
