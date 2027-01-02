@@ -352,6 +352,23 @@ function openSidebarCtx(e: MouseEvent) {
 }
 function closeSidebarCtx() { sidebarCtx.value = null; }
 
+// 左侧边栏右键菜单 — 控制显示哪些 Tab
+const leftSidebarCtx = ref<{ x: number; y: number } | null>(null);
+const leftSidebarTabSettings = ref({
+  files: true,
+  tags: true,
+  search: true,
+  recent: true,
+});
+function openLeftSidebarCtx(e: MouseEvent) {
+  e.preventDefault();
+  leftSidebarCtx.value = { x: e.clientX, y: e.clientY };
+}
+function closeLeftSidebarCtx() { leftSidebarCtx.value = null; }
+function toggleLeftSidebarTab(key: 'files' | 'tags' | 'search' | 'recent') {
+  leftSidebarTabSettings.value[key] = !leftSidebarTabSettings.value[key];
+}
+
 function rsPaneSnapshot() {
   return {
     showBacklinks: settings.showBacklinks,
@@ -3307,9 +3324,10 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           <PhoneTabBar @open-settings="openSettingsAt()" />
         </div>
         <!-- 侧边栏容器：折叠后保留触发区域，鼠标悬浮弹出 -->
-        <div v-if="!isNarrow" class="sidebar-wrap" :class="{ 'sidebar-wrap--collapsed': !settings.showFileTree }" @contextmenu.prevent="openSidebarCtx">
+        <div v-if="!isNarrow" class="sidebar-wrap" :class="{ 'sidebar-wrap--collapsed': !settings.showFileTree }" @contextmenu.prevent="openLeftSidebarCtx">
           <Sidebar
             class="left-stack"
+            :tab-settings="leftSidebarTabSettings"
             :mac-inset="macTitleBar"
             @toggle="settings.toggleFileTree()"
             @open-settings="openSettingsAt()"
@@ -3604,6 +3622,35 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
           </label>
         </div>
         <div v-if="sidebarCtx" class="sidebar-ctx__backdrop" @click="closeSidebarCtx" @contextmenu.prevent="closeSidebarCtx" />
+      </Teleport>
+
+      <!-- 左侧边栏右键菜单 -->
+      <Teleport to="body">
+        <div
+          v-if="leftSidebarCtx"
+          class="sidebar-ctx"
+          :style="{ left: leftSidebarCtx.x + 'px', top: leftSidebarCtx.y + 'px' }"
+          @click.stop
+          @contextmenu.prevent="closeLeftSidebarCtx"
+        >
+          <label class="sidebar-ctx__item" @click="toggleLeftSidebarTab('files')">
+            <span class="sidebar-ctx__check">{{ leftSidebarTabSettings.files ? '✓' : '' }}</span>
+            <span>文件</span>
+          </label>
+          <label class="sidebar-ctx__item" @click="toggleLeftSidebarTab('tags')">
+            <span class="sidebar-ctx__check">{{ leftSidebarTabSettings.tags ? '✓' : '' }}</span>
+            <span>标签</span>
+          </label>
+          <label class="sidebar-ctx__item" @click="toggleLeftSidebarTab('search')">
+            <span class="sidebar-ctx__check">{{ leftSidebarTabSettings.search ? '✓' : '' }}</span>
+            <span>搜索</span>
+          </label>
+          <label class="sidebar-ctx__item" @click="toggleLeftSidebarTab('recent')">
+            <span class="sidebar-ctx__check">{{ leftSidebarTabSettings.recent ? '✓' : '' }}</span>
+            <span>最近</span>
+          </label>
+        </div>
+        <div v-if="leftSidebarCtx" class="sidebar-ctx__backdrop" @click="closeLeftSidebarCtx" @contextmenu.prevent="closeLeftSidebarCtx" />
       </Teleport>
 
     <AIRewriteOverlay
@@ -3961,9 +4008,9 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   background: var(--bg-sidebar, var(--bg));
 }
 .sidebar-wrap--collapsed {
-  width: 6px;
-  min-width: 6px;
-  flex: 0 0 6px;
+  width: 0;
+  min-width: 0;
+  flex: 0 0 0;
   position: relative;
   overflow: visible;
 }
@@ -3998,9 +4045,9 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
   background: var(--bg-sidebar, var(--bg));
 }
 .sidebar-wrap--right.sidebar-wrap--collapsed {
-  width: 6px;
-  min-width: 6px;
-  flex: 0 0 6px;
+  width: 0;
+  min-width: 0;
+  flex: 0 0 0;
   position: relative;
   overflow: visible;
 }

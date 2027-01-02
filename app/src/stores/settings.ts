@@ -1107,7 +1107,7 @@ function defaults(): Settings {
     paragraphSpacing: 0.9,
     letterSpacing: 0.02,
     wordWrap: true,
-    showLineNumbers: false,
+    showLineNumbers: true,
     scrollbarStyle: 'slim',
     showEditorMinimap: false,
     v580EditorMinimapDefaultOffMigrated: true,

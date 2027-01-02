@@ -36,8 +36,8 @@ import { parentDirOf } from '../lib/new-file-target';
 import { useI18n } from '../i18n';
 
 const props = withDefaults(
-  defineProps<{ macInset?: boolean; variant?: 'desktop' | 'phone' }>(),
-  { macInset: false, variant: 'desktop' },
+  defineProps<{ macInset?: boolean; variant?: 'desktop' | 'phone'; tabSettings?: Record<string, boolean> }>(),
+  { macInset: false, variant: 'desktop', tabSettings: () => ({ files: true, tags: true, search: true, recent: true }) },
 );
 /** 5.0 §8 — the phone home screen (笔记) is this sidebar, full-screen: large
  *  title, cards instead of rows, touch-sized tree rows, a new-note button. All
@@ -67,6 +67,7 @@ const { t } = useI18n();
 type SidebarTab = 'files' | 'tags' | 'search' | 'recent';
 const activeTab = ref<SidebarTab>('files');
 const sidebarTabs: SidebarTab[] = ['files', 'tags', 'search', 'recent'];
+const visibleSidebarTabs = computed(() => sidebarTabs.filter((t) => props.tabSettings?.[t] !== false));
 
 // 今天/收件箱默认折叠
 const quickLinksCollapsed = ref(true);
@@ -464,7 +465,7 @@ onBeforeUnmount(() => {
     <!-- 侧边栏 Tab 切换栏：文件 / 标签 / 搜索 / 最近文件 -->
     <div v-if="!phone && !props.macInset" class="sb__tabs">
       <button
-        v-for="tab in sidebarTabs"
+        v-for="tab in visibleSidebarTabs"
         :key="tab"
         type="button"
         class="sb__tab"
